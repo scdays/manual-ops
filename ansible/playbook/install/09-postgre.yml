@@ -1,0 +1,6 @@
+- hosts: 
+  - postgre
+  roles:
+  - prepare/variables
+  - prepare/base
+  - postgre

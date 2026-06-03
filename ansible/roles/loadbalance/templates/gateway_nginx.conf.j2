@@ -1,0 +1,40 @@
+user root;
+worker_processes  auto;
+
+error_log /var/log/nginx/error.log;
+pid /var/run/nginx.pid;
+
+events {
+    worker_connections  1024;
+}
+
+http {
+    log_format  main  '$remote_addr - $remote_user [$time_local] "$request" '
+                    '$status $body_bytes_sent "$http_referer" '
+                    '"$http_user_agent" "$http_x_forwarded_for" "$proxy_add_x_forwarded_for"';
+
+    access_log  /var/log/nginx/access.log  main;
+	include ./mime.types;                    # 文件扩展名与类型映射表
+	default_type application/octet-stream;   # 默认文件类型
+    client_max_body_size 100m; #文件大小
+	server_tokens off; #nginx隐藏版本号
+    
+	upstream backend_morningglory {
+        {%for node in groups['backend-morningglory']%}
+        server {{ hostvars[node].ansible_host }}:{{ gateway_port }};
+        {%endfor%}
+    }
+
+	server {
+		listen  {{ gateway_port }};
+		server_name {{ current_host_ip }};
+		location / {
+			proxy_pass http://backend_morningglory;
+		    proxy_set_header            Host $host;              
+            proxy_set_header            X-real-ip $remote_addr;    
+            proxy_set_header            X-Forwarded-For $proxy_add_x_forwarded_for;
+		}
+	}
+    include servers/*;
+}
+

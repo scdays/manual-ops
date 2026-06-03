@@ -1,0 +1,165 @@
+- name: 优化 /etc/sysctl.conf
+  sysctl:
+    name: vm.max_map_count
+    value: 262144
+
+- name: 优化 /etc/security/limits.conf
+  blockinfile:
+    path: /etc/security/limits.conf
+    block: "{{ item.name }}"
+    marker: "#{mark} tong es config markid{{ item.markid }}"
+    backup: yes
+  with_items:
+    - {name: "esuser soft nofile 65536", markid: "1"}
+    - {name: "esuser hard nofile 65536", markid: "2"}
+    - {name: "esuser soft nproc 65536", markid: "3"}
+    - {name: "esuser hard nproc 65536", markid: "4"}
+    - {name: "esuser soft memlock unlimited", markid: "5"}
+    - {name: "esuser hard memlock unlimited", markid: "6"}
+
+- name: 下载并解压 elasticsearch 安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/elasticsearch-{{ elasticsearch_version }}.tar.gz"
+    dest: "{{ elasticsearch_dir }}"
+    remote_src: yes
+
+- name: 初始化配置文件
+  template:
+    src: "{{ item }}.j2"
+    dest: "{{ elasticsearch_dir }}/elasticsearch-6.7.2/config/{{ item }}"
+  with_items:
+    - elasticsearch.yml
+    - jvm.options
+  when: nodetpye!=1
+
+- name: 初始化配置文件(单节点的配置文件 elasticsearch.yml)
+  template:
+    src: "elasticsearch_single.yml.j2"
+    dest: "{{ elasticsearch_dir }}/elasticsearch-6.7.2/config/elasticsearch.yml"
+  when: nodetpye==1
+
+- name: 初始化配置文件(单节点的配置文件 jvm.options)
+  template:
+    src: "jvm.options.j2"
+    dest: "{{ elasticsearch_dir }}/elasticsearch-6.7.2/config/jvm.options"
+  when: nodetpye==1
+
+- name: 创建 elasticsearch 服务启动用户
+  user:
+    name: "esuser"
+    password: "{{ esuser_password | password_hash('sha512') }}"
+    update_password: always
+
+- name: 设置启动用户sudo权限
+  blockinfile:
+    path: /etc/sudoers 
+    block: "esuser    ALL=(ALL)       ALL"
+    marker: "#{mark} tong es config"
+    backup: yes
+
+- name: 修改 elasticsearch 挂载文件夹
+  file:
+    path: "{{ elasticsearch_datastore_path }}"
+    state: directory
+    owner: esuser
+    group: esuser
+    mode: 0755
+    recurse: true
+
+# - name: 修改 snapshot 文件夹授权
+#   file:
+#     path: "{{ elasticsearch_datastore_path }}/es/snapshot"
+#     state: directory
+#     owner: esuser
+#     group: esuser
+#     mode: 0755
+#     recurse: true
+
+- name: 安装 elasticsearchanalysis-ik 插件
+  unarchive:
+    src: "http://yum.custom.local:12480/elasticsearch-analysis-ik-{{ elasticsearch_version }}.tar.gz"
+    dest: "{{ elasticsearch_dir }}/elasticsearch-6.7.2/plugins"
+    remote_src: yes
+
+- name: 修改 elasticsearch 文件夹授权
+  file:
+    path: "{{ elasticsearch_dir }}/elasticsearch-6.7.2"
+    state: directory
+    owner: esuser
+    group: esuser
+    mode: 0755
+    recurse: true
+
+# su -esuser -c "{{ elasticsearch_dir }}/elasticsearch-6.7.2/bin/elasticsearch -d"
+# sudo -u esuser "{{ elasticsearch_dir }}/elasticsearch-6.7.2/bin/elasticsearch -d"
+- name: 启动 elasticsearch 服务
+  shell: ./elasticsearch -d
+  args:
+    chdir: "{{ elasticsearch_dir }}/elasticsearch-6.7.2/bin"
+  become: true
+  become_method: su
+  become_user: esuser
+  become_flags: '-'
+
+- name: 暂停一段时间，确保服务启动
+  pause: seconds=30
+
+- name: 检测 elasticsearch 端口 {{ current_host_ip }}:{{ elasticsearch_http_port }} 状态
+  wait_for: 
+    host: "{{ current_host_ip }}"
+    port: "{{ elasticsearch_http_port }}" 
+    state: started
+    delay: 10
+
+- name: 检测 elasticsearch 集群状态
+  uri:
+    url: "http://{{ current_host_ip }}:{{ elasticsearch_http_port }}/_cluster/health?pretty"
+    status_code: 200
+    return_content: yes
+  register: elasticsearch_info
+  run_once: true
+  failed_when: elasticsearch_info.json["status"] != "green" or groups["elasticsearch"] | length != elasticsearch_info.json["number_of_nodes"]
+
+- name: 设置索引默认的分片数量和副本数量
+  uri:
+    url: "http://{{ current_host_ip }}:{{ elasticsearch_http_port }}/_template/template_http_request_record"
+    method: PUT
+    body: '{"index_patterns": ["record_*"],"settings": {"number_of_shards": 18,"number_of_replicas": 1}}'
+    body_format: json
+    headers: 
+      Content-Type: "application/json"
+  run_once: true
+
+- name: 构建 ik_index_template 配置内容
+  template:
+    src: "ik_index_template.j2"
+    dest: "/tmp/ik_index_template"
+
+- name: 查看 ik_index_template 配置内容
+  shell: |
+    cat /tmp/ik_index_template
+  register: config_content
+
+- name: 写入 ik_index_template 配置
+  uri:
+    url: "http://{{ current_host_ip }}:{{ elasticsearch_http_port }}/_template/auditdb_index_template"
+    method: PUT
+    body: "{{ config_content.stdout }}"
+    body_format: json
+    headers: 
+      Content-Type: "application/json"
+
+- name: 检测 elasticsearch-ik 插件状态
+  uri:
+    url: "http://{{ current_host_ip }}:{{ elasticsearch_http_port }}/_analyze?pretty"
+    return_content: yes
+    body: '{"text":"中华人民共和国MN","tokenizer":"ik_max_word"}'
+    body_format: json
+    headers: 
+      Content-Type: "application/json"
+  register: ik_test_return
+
+- name: 检测 auditdb_index_template 模板状态
+  uri:
+    url: "http://{{ current_host_ip }}:{{ elasticsearch_http_port }}/_template/auditdb_index_template"
+    return_content: yes

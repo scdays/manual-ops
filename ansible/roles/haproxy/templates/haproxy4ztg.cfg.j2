@@ -1,0 +1,51 @@
+global
+    log         127.0.0.1 local2
+
+    chroot      /var/lib/haproxy
+    pidfile     /var/run/haproxy.pid
+    maxconn     40000
+    user        haproxy
+    group       haproxy
+    daemon
+
+    # turn on stats unix socket
+    stats socket /var/lib/haproxy/stats
+#---------------------------------------------------------------------
+# common defaults that all the 'listen' and 'backend' sections will
+# use if not designated in their block
+#---------------------------------------------------------------------
+defaults
+    mode                    http
+    log                     global
+    option                  tcplog
+    option                  dontlognull
+    option http-server-close
+    option forwardfor       except 127.0.0.0/8
+    option                  redispatch
+    retries                 3
+    timeout http-request    10s
+    timeout queue           1m
+    timeout connect         10s
+    #timeout client          1m
+    #timeout server          1m
+    timeout http-keep-alive 10s
+    timeout check           10s
+    maxconn                 3000
+
+#---------------------------------------------------------------------
+# frontend which proxys to the backends
+#---------------------------------------------------------------------
+frontend ztg-server *:13336
+    mode tcp
+    option tcplog
+    default_backend ztg_server_list
+
+#---------------------------------------------------------------s------
+# round robin balancing between the various backends
+#---------------------------------------------------------------------
+backend ztg_server_list
+    mode   tcp
+    balance  roundrobin
+{% for ztgserver_node_name in groups['ztg_server'] %}
+    server {{ ztgserver_node_name }} {{ hostvars[ztgserver_node_name].ansible_host }}:3336 check
+{% endfor %}

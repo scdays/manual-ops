@@ -1,0 +1,50 @@
+- name: 移除旧的服务包
+  shell: ls {{ frontend_remote }}/ | grep -v {{ frontend_package_name }} | xargs rm -rf
+  
+- name: 下发服务包
+  copy:
+    src: "{{ frontend_local }}/{{ frontend_package_name }}"
+    dest: "{{ frontend_remote }}/"
+    remote_src: false
+
+- name: 解压前端安装包
+  unarchive:
+    src: "{{ frontend_remote }}/{{ frontend_package_name }}"
+    dest: "{{ frontend_remote }}/"
+    remote_src: yes
+
+- name: 修改前端 front_master 配置
+  template:
+    src: "front_master_index.js.j2"
+    dest: "{{ frontend_remote }}/{{ frontend_package_name | regex_replace('.tar.gz', '') }}/v-front-master/conf/index.js"
+    remote_src: false
+
+- name: 修改前端 manage_master 配置
+  template:
+    src: "manage_master_index.js.j2"
+    dest: "{{ frontend_remote }}/{{ frontend_package_name | regex_replace('.tar.gz', '') }}/v-manage-master/conf/index.js"
+    remote_src: false
+
+- name: 修改前端 title 信息
+  replace:
+    path: "{{ frontend_remote }}/{{ frontend_package_name | regex_replace('.tar.gz', '') }}/{{ item }}/index.html"
+    regexp: "<title>([\\s\\S]{1,100})</title>"
+    replace: "<title>{{ APP_TITLE }}</title>"
+  with_items: 
+    - "v-front-master"
+    - "v-manage-master"
+
+- name: 生成 Nginx 配置
+  template:
+    src: "nginx.conf.j2"
+    dest: "/etc/nginx/nginx.conf"
+    owner: root
+    mode: 0644
+  register: configuration_result
+
+- name: 启动/重启 Nginx
+  service:
+    name: nginx
+    state: restarted
+    enabled: yes
+  when: configuration_result.changed

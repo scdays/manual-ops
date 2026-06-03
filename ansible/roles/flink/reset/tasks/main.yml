@@ -1,0 +1,28 @@
+- name: 查杀 flink 进程
+  shell: kill -9 `ps -aux | grep flink |grep -v grep| awk '{print $2}'`
+  ignore_errors: yes
+
+- name: 删除 flink 目录
+  file: 
+    name: "{{ item }}"
+    state: absent
+  with_items:
+    - "{{ flink_dir }}/flink-{{ flink_version }}"
+
+- name: 删除{{ flink_user }}用户
+  user: 
+    name: "{{ flink_user }}" 
+    state: absent 
+    remove: yes
+
+- name:
+  blockinfile:
+    path: /etc/ssh/ssh_config
+    marker: "#{mark} tong flink config"
+    state: absent
+
+- name: 启动/重启 SSH&SFTP
+  systemd:
+    name: sshd
+    state: restarted
+    enabled: yes

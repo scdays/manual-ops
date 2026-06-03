@@ -1,0 +1,19 @@
+- name: 修改 sqlrelay 配置文件
+  template: 
+    src: "{{ item.name }}"
+    dest: "{{ item.dest }}"
+  with_items:
+    - {name: "sqlrelay.conf.j2", dest: "/home/wauditer/depends/sqlrelay/etc/sqlrelay.conf"}
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 启动 sqlrelay 服务
+  command: ./sqlr-start
+  args:
+    chdir: /home/wauditer/depends/sqlrelay/bin
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'

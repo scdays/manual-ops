@@ -1,0 +1,41 @@
+- name: 查杀 elasticsearch 进程
+  shell: kill -9 `ps -aux | grep elasticsearch |grep -v grep| awk '{print $2}'`
+  ignore_errors: yes
+
+- name: 还原优化项 /etc/sysctl.conf
+  sysctl:
+    name: vm.max_map_count
+    value: 262144
+    state: absent
+
+- name: 还原优化项 /etc/security/limits.conf
+  blockinfile:
+    path: /etc/security/limits.conf
+    marker: "#{mark} tong es config markid{{ item.markid }}"
+    backup: yes
+  with_items:
+    - {name: "esuser soft nofile 65536", markid: "1"}
+    - {name: "esuser hard nofile 65536", markid: "2"}
+    - {name: "esuser soft nproc 65536", markid: "3"}
+    - {name: "esuser hard nproc 65536", markid: "4"}
+    - {name: "esuser soft memlock unlimited", markid: "5"}
+    - {name: "esuser hard memlock unlimited", markid: "6"}
+
+- name: 设置启动用户sudo权限
+  blockinfile:
+    path: /etc/sudoers 
+    marker: "#{mark} tong es config"
+    state: absent
+
+- name: 删除 elasticsearch 目录
+  file: 
+    name: "{{ item }}"
+    state: absent
+  with_items:
+    - "{{ elasticsearch_dir }}/elasticsearch-6.7.2"
+
+- name: 删除 elasticsearch 服务启动用户
+  user:
+    name: "esuser"
+    shell: /bin/false
+    state: absent

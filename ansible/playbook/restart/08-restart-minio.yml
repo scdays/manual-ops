@@ -1,0 +1,7 @@
+# minio 节点重启
+- hosts: 
+  - minio
+  roles:
+  - prepare/variables
+  - reset
+  - minio/restart

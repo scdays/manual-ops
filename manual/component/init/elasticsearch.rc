@@ -1,0 +1,48 @@
+#!/bin/bash
+# 加载公共变量
+INPUT='$1'
+ES_PID="$VAR_DIR_ELASTICSEARCH/elasticsearch.pid"
+export ES_HOME=$LIB_DIR_MAIN
+
+# elasticsearch启动脚本重定向到/etc/rc.d/init.d/elasticsearch
+cat > $SERVICE_FILE <<-EOF
+#!/bin/bash
+#chkconfig: 345 63 37
+#description: elasticsearch
+#processname: $PACKAGE_NAME_ELASTICSEARCH
+
+function start_es() {  
+    echo -e "\033[33mstarting...\033[\0m"
+    su - $USER_NAME -c "$LIB_DIR_MAIN/bin/elasticsearch -d -p $ES_PID"
+    echo -e "\033[33mstart success.\033[\0m"
+}
+
+function stop_es() {
+    echo -e "\033[33mstopping.\033[\0m"
+    if [ -f "$ES_PID" ]; then
+        su - $USER_NAME -c "cat $ES_PID | xargs kill -9 > /dev/null 2>&1"
+        rm -rf $ES_PID > /dev/null 2>&1
+    fi
+    echo -e "\033[33mstop success.\033[\0m"
+}
+
+case $INPUT in
+    start)
+        start_es
+        exit 1
+        ;;
+    stop)
+        stop_es
+        exit 1
+        ;;
+    restart)
+        stop_es
+        start_es
+        exit 1
+        ;;
+    *)
+        echo -e "\033[31msupport: service ${SERVICE_NAME} start|stop|restart\033[\0m"
+        ;;  
+esac
+exit 1
+EOF

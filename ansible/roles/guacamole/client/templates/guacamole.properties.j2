@@ -1,0 +1,22 @@
+guacd-hostname:{{hostvars[guacamole_server_host].ansible_host}}
+guacd-port:4822
+enable-websocket: true
+enable-clipboard-integration: true
+
+# Ticket properties
+ticket-redis-hostname: {{ redis_ztgserver }}
+ticket-redis-port: {{ redis_port }}
+ticket-redis-password: {{ redis_pass }}
+
+# log
+ticket-log-url=http\://{{ audit_log_ip }}\:8080/mydb;
+
+#video
+ticket-video-path=/home/wauditer/datafiles/auditlog
+#videoplay
+ticket-video-playpath=http\://{{hostvars[guacamole_server_host].ansible_host}}\:8081/auditlog/
+ticket-dvf-path=http\://{{hostvars[guacamole_server_host].ansible_host}}\:8081/auditlog/
+ad-prefix:4a_
+# 1:monitor 2:coordination
+ticket-monitor-type: 1
+kafka-scale: http://{{ current_host_ip }}:20210

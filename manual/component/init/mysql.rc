@@ -1,0 +1,4 @@
+#!/bin/bash
+
+# 复制随机启动文件
+cp -pf ${LIB_DIR_MAIN}/support-files/mysql.server /etc/rc.d/init.d/${SERVICE_NAME}

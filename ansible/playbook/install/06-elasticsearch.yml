@@ -1,0 +1,15 @@
+- hosts: 
+  - elasticsearch
+  roles:
+  #- prepare/variables
+  #- prepare/base
+  #- jdk
+  - elasticsearch
+
+- hosts: 
+  - independent_elasticsearch
+  roles:
+  #- prepare/variables
+  #- prepare/base
+  #- jdk
+  - elasticsearch

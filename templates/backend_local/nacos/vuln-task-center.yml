@@ -1,0 +1,150 @@
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 3000
+        readTimeout: 300000
+ribbon: 
+  MaxAutoRetries: 0
+  MaxAutoRetriesNextServer: 0
+management:
+  endpoints:
+    enabled-by-default: false
+spring:
+  autoconfigure:
+    exclude: 
+    - com.botany.spore.core.config.Swagger2Config
+    - com.botany.spore.core.config.DruidStatViewConfig
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  cloud:
+    inetutils:
+      preferred-networks: {{ PREFERRED_NETWORKS }}
+      ignored-interfaces: {{ IGORED_INTERFACES }}
+  redis:
+    database: {{ REDIS_DB_VUL_TASK }}
+    host: {{ REDIS_HOST }}
+    port: {{ REDIS_PORT }}
+    password: {{ REDIS_PASSWORD }}
+    enable: true
+    timeout: 10000
+    pool.max-active: 200
+    pool.max-wait: -1
+    pool.max-idle: 10
+    pool.min-idle: 0
+  es:
+    clusterName: {{ ES_CLUSTER_NAME }}
+    clusterHosts: {{ ES_HOST }}
+    port: {{ ES_HTTP_PORT }}
+    indexRange: {{ ES_INDEX_RANGE }}
+    enable: true
+  datasource:
+    dynamic:
+      druid: 
+        initial-size: 3
+        max-active: 5
+        min-idle: 1
+        max-wait: 60000
+        validation-query: SELECT 'x'
+        time-between-eviction-runs-millis: 60000
+        min-evictable-idle-time-millis: 300000
+        test-while-idle: true
+        test-on-borrow: true
+        test-on-return: true
+        pool-prepared-statements: true
+        max-pool-prepared-statement-per-connection-size: 50
+        filters: stat,wall,slf4j
+        wall:
+          noneBaseStatementAllow: true
+          strictSyntaxCheck: false
+          functionCheck: false
+          dir: META-INF/druid/wall/mysql
+        stat:
+          merge-sql: false
+          log-slow-sql: true
+          slow-sql-millis: 10000
+        slf4j:
+          statementExecutableSqlLogEnable: true
+        stat-view-servlet:
+          enabled: false
+          url-pattern: '/*'
+        web-stat-filter:
+          enabled: true
+      primary: master
+      strict: false
+      datasource:
+        master:
+          url: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/vuln_task_center?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          username: {{ MYSQL_MASTER_USERNAME }}
+          password: {{ MYSQL_MASTER_PASSWORD }}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+        slave_1:
+          url: jdbc:mysql://{{ MYSQL_SLAVE_HOST }}:{{ MYSQL_SLAVE_PORT }}/vuln_task_center?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          username: {{ MYSQL_SLAVE_USERNAME }}
+          password: {{ MYSQL_SLAVE_PASSWORD }}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          druid:
+            validation-query: SELECT 'x'
+            wall:
+              dir: META-INF/druid/wall/mysql
+  kafka:
+    bootstrap-servers: {{ KAFKA_HOSTS }}
+    producer:
+      retries: 0
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: test
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+mybatis-plus:
+  mapperLocations: classpath*:com/mvtech/vuln/task/infrastructure/dao/mapper/*.xml
+  configuration:
+    mapUnderscoreToCamelCase: true
+  global-config: 
+    db-config: 
+      select-strategy: not_empty
+common:
+  page:
+    current: pageNo
+    size: pageSize
+    total: totalCount
+    records: data
+    pages: totalPage
+  data:
+    enable: false
+    type: mysql
+    dir: db/${common.data.type}
+    init:
+      files: init-data.xlsx
+  crypto:
+    type: {{ CRYPTO_AES }}
+    key: {{ CRYPTO_KEY }}
+  druid:
+    username: {{ DRUID_USERNAME }}
+    password: {{ DRUID_PASSWORD }}
+  token:
+    duration: 5
+  system-log:
+    persistence: 0
+    forward-url: http://127.0.0.1:8080/log/add
+  ftp:
+    type: SFTP
+    host: {{ SFTP_HOST }}
+    port: {{ SFTP_PORT }}
+    user: {{ SFTP_USERNAME }}
+    password: {{ SFTP_PASSWORD }}
+    dir: {{ UPLOAD_DIR_VUL }}
+logging:
+  level:
+    com.botany.clover: {{ LOG_LEVEL }}
+i18n:
+  config-file-name: message_zh_CN.properties
+vuln: 
+  ispCode: CMCC
+  orgCode: 230000
+  devMAC: fa:16:3e:5e:d9:3a
+  devIp: 10.187.168.80
+  pythonPath: /home/sudoler/SM2
+  publicKey: 771953ef85f914f1ea2bba2ff1964230dd987701aa283efb49a3e053a7c4c1d8f4c8ef637cdb198ed32ed05817635572085f128f9d5238f7f4a4d003b5707f4d

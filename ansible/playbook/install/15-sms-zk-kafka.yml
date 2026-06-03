@@ -1,0 +1,7 @@
+- hosts: 
+  - sms_zookeeper_kafka
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - zookeeperkafka

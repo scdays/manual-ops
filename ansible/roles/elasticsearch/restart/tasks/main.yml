@@ -1,0 +1,22 @@
+- name: 查杀 elasticsearch 进程
+  shell: kill -9 `ps -aux | grep elasticsearch |grep -v grep| awk '{print $2}'`
+  ignore_errors: yes
+
+- name: 启动 elasticsearch 服务
+  shell: ./elasticsearch -d
+  args:
+    chdir: "{{ elasticsearch_dir }}/elasticsearch-6.7.2/bin"
+  become: true
+  become_method: su
+  become_user: esuser
+  become_flags: '-'
+
+- name: 暂停一段时间，确保服务启动
+  pause: seconds=30
+
+- name: 检测 elasticsearch 端口 {{ current_host_ip }}:{{ elasticsearch_http_port }} 状态
+  wait_for: 
+    host: "{{ current_host_ip }}"
+    port: "{{ elasticsearch_http_port }}" 
+    state: started
+    delay: 10

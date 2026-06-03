@@ -1,0 +1,5 @@
+# 参数校验
+- include_tasks: ssh_init.yml
+
+# 参数校验
+- include_tasks: flink.yml

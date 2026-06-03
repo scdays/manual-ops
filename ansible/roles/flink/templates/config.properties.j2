@@ -1,0 +1,42 @@
+#redis配置信息-数据集集成
+#redis_addr=172.16.4.53
+redis_addr={{ redis_audit }}
+redis_port={{ redis_port }}
+redis_auth={{ redis_pass }}
+redis_database=11
+#最大空闲连接数, 默认8个
+redis_max_idle=20
+#获取连接时的最大等待毫秒数(如果设置为阻塞时BlockWhenExhausted),如果超时就抛异常, 小于零:阻塞不确定的时间,  默认-1
+redis_max_wait=10000
+#最大连接数, 默认8个
+redis_max_active=80
+#超时时间
+redis_timeout=10000
+
+#redis配置信息-补全
+redis_completion_addr={{ redis_audit }}
+redis_completion_port={{ redis_port }}
+redis_completion_auth={{ redis_pass }}
+redis_completion_database=11
+redis_completion_timeout=10000
+
+#ftp配置（job xml文件的下载）
+ftp_host={{ sftp_host }}
+ftp_port={{ sftp_port }}
+ftp_protocol=sftp
+ftp_username={{ sftp_username }}
+ftp_password={{ sftp_encode_password }}
+ftp_path={{ upload_dir }}
+
+#checkpoint配置
+stateBackend=RocksDbBackend
+checkpointDataUri=hdfs://node8/flink/checkpoints
+enableIncrementalCheckpoint=true
+#启动检查点间隔时间10000毫秒
+interval=
+checkpointTimeout=6000
+checkpointingMode=EXACTLY_ONCE
+minPauseBetweenCheckpoints=6000
+maxConcurrentCheckpoints=1
+tolerableCheckpointFailureNumber=3
+enableExternalizedCheckpoints=RETAIN_ON_CANCELLATION

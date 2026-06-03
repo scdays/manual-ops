@@ -1,0 +1,9 @@
+- name: 停止 grpc2kafka 服务
+  command: ./grpc2kafkad stop
+  args:
+    chdir: /home/wauditer/grpc2kafka/bin
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+  ignore_errors: True

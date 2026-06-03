@@ -1,0 +1,12 @@
+- name: 检测 Redis 是否安装
+  shell: >
+    systemctl status redis | grep running || echo "not running"
+  register: redis_already_running
+
+- name: 启动/重启 REDIS
+  service:
+    name: redis
+    state: restarted
+    enabled: yes
+  # when: '"active" not in redis_already_running.stdout'
+

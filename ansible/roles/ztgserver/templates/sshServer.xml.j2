@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="gb2312" ?>
+<!--GBK UTF-8-->
+<config>
+  <SshServer port="2222" nThreads="3" nQueues="3">
+    <ticket dip="192.168.240.11" dport="22"/>
+    <recordFile type="{{ztgServer_xml_recordFile}}"/>
+    <policy from="{{ztgServer_xml_policyFrom}}" type="{{ztgServer_xml_Policy}}"/>
+    <suCtl suLogin="{{sshSever_xml_suLogin}}" suRoot = "{{sshSever_xml_suRoot}}" /><!--suLogin特权登录，suRoot非管理账号是否可以suRoot(yes(y)/no(n))-->
+    <jumpCtl ifJump="{{sshSever_xml_ifJump}}" />
+  </SshServer>
+  <SshClient port="2233"  nThreads="3" nQueues="3">
+    <server ip="192.168.240.11" port="2222"/>
+    <ticket dip="192.168.240.11" dport="3333"/>
+  </SshClient>
+</config>

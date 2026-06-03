@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# 设置启动脚本
+cat > $SERVICE_FILE <<-EOF
+[Unit]
+Description=kafka service
+After=zookeeper.service
+Requires=zookeeper.service
+
+[Service]
+Type=forking
+User=${USER_NAME}
+Environment=JAVA_HOME=/usr/java/default
+Environment=LOG_DIR=$LOG_DIR_MAIN/${KAFKA_PORT}
+ExecStart=$LIB_DIR_MAIN/bin/kafka-server-start.sh -daemon $CFG_DIR_MAIN/${KAFKA_PORT}/server.properties
+ExecStop=$LIB_DIR_MAIN/bin/kafka-server-stop.sh
+Restart=always
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+

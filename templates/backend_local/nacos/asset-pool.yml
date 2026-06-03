@@ -1,0 +1,165 @@
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 3000
+        readTimeout: 300000
+ribbon: 
+  MaxAutoRetries: 0
+  MaxAutoRetriesNextServer: 0
+management:
+  endpoints:
+    enabled-by-default: false
+spring:
+  autoconfigure:
+    exclude: 
+    - com.botany.spore.core.config.Swagger2Config
+    - com.botany.spore.core.config.DruidStatViewConfig
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  cloud:
+    inetutils:
+      preferred-networks: {{ PREFERRED_NETWORKS }}
+      ignored-interfaces: {{ IGORED_INTERFACES }}
+  redis:
+    database: {{ REDIS_DB_ASSET }}
+    host: {{ REDIS_HOST }}
+    port: {{ REDIS_PORT }}
+    password: {{ REDIS_PASSWORD }}
+    enable: true
+  kafka:
+    bootstrap-servers: {{ KAFKA_HOSTS }}
+    consumer:
+      group-id: sysn                                                           
+      auto-offset-reset: earliest                                                       
+      enable-auto-commit: true                                                          
+      auto-commit-interval: 100       
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer        
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+  datasource:
+    dynamic:
+      druid:
+        initial-size: 3
+        max-active: 5
+        min-idle: 1
+        max-wait: 60000
+        validation-query: SELECT 'x'
+        time-between-eviction-runs-millis: 60000
+        min-evictable-idle-time-millis: 300000
+        test-while-idle: true
+        test-on-borrow: true
+        test-on-return: true
+        pool-prepared-statements: true
+        max-pool-prepared-statement-per-connection-size: 50
+        filters: stat,wall,slf4j
+        wall:
+          noneBaseStatementAllow: true
+          strictSyntaxCheck: false
+          functionCheck: false
+          dir: META-INF/druid/wall/mysql
+        stat:
+          merge-sql: false
+          log-slow-sql: true
+          slow-sql-millis: 10000
+        slf4j:
+          statementExecutableSqlLogEnable: true
+        stat-view-servlet:
+          enabled: false
+          url-pattern: '/*'
+        web-stat-filter:
+          enabled: true
+      primary: master
+      strict: false
+      datasource:
+        master:
+          url: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/asset_pool?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          username: {{ MYSQL_MASTER_USERNAME }}
+          password: {{ MYSQL_MASTER_PASSWORD }}
+          driver-class-name: com.mysql.jdbc.Driver
+        slave_1:
+          url: jdbc:mysql://{{ MYSQL_SLAVE_HOST }}:{{ MYSQL_SLAVE_PORT }}/asset_pool?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          username: {{ MYSQL_SLAVE_USERNAME }}
+          password: {{ MYSQL_SLAVE_PASSWORD }}
+          driver-class-name: com.mysql.jdbc.Driver
+          druid:
+            validation-query: SELECT 'x'
+            wall:
+              dir: META-INF/druid/wall/mysql
+  es:
+    clusterName: {{ ES_CLUSTER_NAME }}
+    clusterHosts: {{ ES_HOST }}
+    port: {{ ES_HTTP_PORT }}
+    indexRange: {{ ES_INDEX_RANGE }}
+    enable: true
+mybatis-plus:
+  mapperLocations: classpath*:com/mvtech/security/assets/base/infrastructure/dao/mapper/*.xml
+  configuration:
+    mapUnderscoreToCamelCase: true
+  global-config: 
+    db-config: 
+      select-strategy: not_empty
+common:
+  page:
+    current: pageNo
+    size: pageSize
+    total: totalCount
+    records: data
+    pages: totalPage
+  data:
+    type: mysql
+    dir: db/${common.data.type}
+    init:
+      enable: false
+      files: init-data.xlsx
+  crypto:
+    type: {{ CRYPTO_AES }}
+    key: {{ CRYPTO_KEY }}
+  druid:
+    username: {{ DRUID_USERNAME }}
+    password: {{ DRUID_PASSWORD }}
+  ftp:
+    type: SFTP
+    host: {{ SFTP_HOST }}
+    port: {{ SFTP_PORT }}
+    user: {{ SFTP_USERNAME }}
+    password: {{ SFTP_PASSWORD }}
+    dir: {{ UPLOAD_DIR_ASSET }}
+  token.duration: 5
+  system-log:
+    persistence: 0
+    forward-url: http://127.0.0.1:8080/log/add
+logging:
+  level:
+    com.botany.asset: {{ LOG_LEVEL }}
+resourcegroup:
+    candelete:
+        check:
+            url: {{ RESOURCEGROUP_CANDELETE_CHECK_URL }}
+i18n:
+  config-file-name: i18n/message_zh_CN.properties
+kayle:
+  url: {{ INTERFACE_KAYLE_URL }}
+  assettypemark: {{ KAYLE_ASSETTYPEMARK }}
+  user-name: xuankai
+  topic: province_topic
+  group-id: sysn-esmp
+  initial-offset0: 0
+  initial-offset1: 0
+  initial-offset2: 0
+syn:
+ 4a: 
+  enable: true
+  cron: 0 0 6 * * ?
+  dir: /upload/4A/
+  resource: 4A_businessname_yyyyMMdd.xlsx           #4A业务系统/资源组
+  org: 4A_ora_yyyyMMdd.xlsx                         #4A组织机构/部门
+  user: 4A_master_yyyyMMdd.xlsx                     #4A用户信息
+  asset: 4A_resource_yyyyMMdd.xlsx                  #4A资产信息
+ amr:
+  enable: true
+  cron: 0 13 16 * * ?
+  dir: /upload/AMR/
+  internet-asset: AMR_internetasset_yyyyMMdd_\d{3}.zip  #暴露面资产数据压缩包名称正则
+  ip-asset: AMR_ipasset_yyyyMMdd_\d{3}.zip              #互联网专线资产数据压缩包名称正则
+  report-asset: AMR_reportasset_yyyyMMdd_\d{3}.zip      #工信部上报资产数据压缩包名称正则

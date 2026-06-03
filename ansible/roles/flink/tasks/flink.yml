@@ -1,0 +1,56 @@
+- name: 下载并解压 flink 安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/flink-{{ flink_version }}-{{ flink_scala_version }}.tgz"
+    dest: "{{ flink_dir }}"
+    remote_src: yes
+
+- name: 创建 {{ flink_user }} 服务启动用户
+  user: 
+    name: "{{ flink_user }}"
+    password: "{{ flink_password | password_hash('sha512') }}"
+    update_password: always
+
+- name: 下发 flink 配置文件
+  template: 
+    src: "{{ item }}.j2"
+    dest: "{{ flink_dir }}/flink-{{ flink_version }}/conf/{{ item }}"
+  with_items: 
+    - flink-conf.yaml
+    - masters
+    - workers
+
+- name: 创建 flink_tmp_dir 目录
+  file: 
+    path: "{{ flink_tmp_dir }}"
+    state: directory
+
+- name: 启动 flink 服务
+  shell: ./start-cluster.sh
+  args: 
+    chdir: "{{ flink_dir }}/flink-{{ flink_version }}/bin"
+  when: flinktpye=="master"
+
+- name: 检测 flink 端口 {{ current_host_ip }}:{{ flink_rest_port }} 状态
+  wait_for: 
+    host: "{{ current_host_ip }}"
+    port: "{{ flink_rest_port }}" 
+    state: started
+    delay: 10
+  delegate_to: "{{ groups['flink'][0] }}"
+  run_once: true
+
+- name: 下载并解压 mousika-job-1.0-jar-with-dependencies.tar.gz 至主节点
+  unarchive: 
+    src: "http://yum.custom.local:12480/mousika-job-1.0-jar-with-dependencies.tar.gz"
+    dest: "{{ flink_dir }}"
+    remote_src: yes
+  when: flinktpye=="master"
+
+- name: 初始化 flink 主节点 配置文件
+  template: 
+    src: "{{ item }}.j2"
+    dest: "{{ flink_dir }}/{{ item }}"
+  with_items: 
+    - auditJob.sh
+    - config.properties
+  when: flinktpye=="master"

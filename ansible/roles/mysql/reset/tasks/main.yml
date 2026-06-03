@@ -1,0 +1,27 @@
+- name: 停止 MySql 服务
+  systemd:
+    name: mysqld
+    state: stopped
+    enabled: no
+  ignore_errors: yes
+
+- name: 删除 Mysql 目录
+  file: 
+    name: "{{ item }}"
+    state: absent
+  with_items:
+    - "/usr/local/mysql"
+    - "/data/mysql"
+    - "/var/log/mysqld"
+    - "/var/run/mysqld"
+    - "/etc/logrotate.d/mysql"
+  
+- name: 删除 MySql 用户
+  user:
+    name: mysql
+    state: absent
+
+- name: 删除 MySql 用户组
+  group:
+    name: mysql
+    state: absent

@@ -1,0 +1,7 @@
+# pigeon_sms 节点重启
+- hosts: 
+  - pigeon_sms
+  roles:
+  - prepare/variables
+  - prepare/base
+  - pigeon/restart

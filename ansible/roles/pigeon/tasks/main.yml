@@ -1,0 +1,100 @@
+
+- name: 建立程序用户 pigeon 
+  user: 
+    name: "pigeon" 
+    password: "{{ pigeon_password | password_hash('sha512') }}"
+    update_password: always
+
+- name: 创建 pigeon 文件夹
+  file:
+    path: "{{ pigeon_path }}/pigeon"
+    state: directory
+    owner: pigeon
+    group: pigeon
+    mode: 0755
+    recurse: true
+
+- name: 解压depends安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/pigeon/{{ item }}"
+    dest: "{{ pigeon_path }}/pigeon"
+    owner: pigeon
+    group: pigeon
+    remote_src: yes
+  with_items:
+    - depends.tar.gz
+    - pigeon_install.tar.gz
+
+- name: 设置用户的环境变量
+  lineinfile:
+    dest: ~/.bash_profile
+    regexp: "^PATH=$PATH:$HOME/.local/bin:$HOME/bin" 
+    line: "{{ item }}"
+  with_items:
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/elasticlient/lib64:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/libxml2/lib:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/curl/lib:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/ace/lib:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/librdkafka/lib:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/nghttp2/lib64:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/libevent/lib:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/openssl/lib:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/boost/lib:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/gsoap/lib:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/isl/lib:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/gmp/lib:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/mpfr/lib:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/mpc/lib:$LD_LIBRARY_PATH"
+    - "export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/gcc/lib/../lib64:$LD_LIBRARY_PATH\n"
+    - "export PATH={{ pigeon_path }}/pigeon/depends/gcc/bin:$PATH"
+  become: true
+  become_method: su
+  become_user: pigeon
+  become_flags: '-'
+
+- name: 重载 ~/.bash_profile 文件
+  shell: source ~/.bash_profile
+  become: true
+  become_method: su
+  become_user: pigeon
+  become_flags: '-'
+
+- name: 配置webservice接口服务-{{ pigeon_path }}/pigeon/pigeon/tube/etc/config.xml 
+  template:
+    src: "config_tube.xml.j2"
+    dest: "{{ pigeon_path }}/pigeon/pigeon/tube/etc/config.xml"
+  become: true
+  become_method: su
+  become_user: pigeon
+  become_flags: '-'
+
+- name: 配置短信转发服务-{{ pigeon_path }}/pigeon/pigeon/pigeon/etc/config.xml
+  template:
+    src: "config_pigeon.xml.j2"
+    dest: "{{ pigeon_path }}/pigeon/pigeon/pigeon/etc/config.xml"
+  become: true
+  become_method: su
+  become_user: pigeon
+  become_flags: '-'
+
+- name: 增加计划任务-下发启动文件（修改实时安装路径）
+  template:
+    src: "{{ item }}.j2"
+    dest: "{{ pigeon_path }}/pigeon/pigeon/{{ item }}"
+  with_items:
+    - pigeondog.sh
+    - tubedog.sh
+  become: true
+  become_method: su
+  become_user: pigeon
+  become_flags: '-'
+
+- name: 配置crontab维护程序 每一分钟执行一次
+  cron:
+    name: "{{ item.name }}"
+    minute: "*/1"
+    user: pigeon
+    job: "{{ item.job }}"
+  with_items:
+    - {name: "tongseccrontask1", job: "{{ pigeon_path }}/pigeon/pigeon/pigeondog.sh"}
+    - {name: "tongseccrontask2", job: "{{ pigeon_path }}/pigeon/pigeon/tubedog.sh"}

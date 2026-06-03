@@ -1,0 +1,32 @@
+# 一件处置
+server {
+        server_name  _;
+        set $root "{{ frontend_remote }}/{{ frontend_package_name | regex_replace('.tar.gz', '') }}";
+        listen 13012 ;    # 配置监听的端口
+        
+        # 静态文件
+        location / {
+                add_header Access-Control-Allow-Origin *;
+                add_header Access-Control-Allow-Methods 'GET, POST, OPTIONS';
+                add_header Access-Control-Allow-Headers 'DNT,X-Mx-ReqToken,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization';
+                add_header Cache-Control no-cache;
+                add_header Pragma no-cache;
+                add_header Expires 0;
+                root $root/nested/disposal; 
+                index index.html;
+                try_files $uri $uri/ /index.html;
+        }
+        # http反向代理
+        location ~ /({{ nginx_location_reverse_proxy_http}}) {
+                proxy_pass http://{{ gateway_host }}:{{ gateway_port }};
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-for $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $remote_addr;
+        }
+        error_page 404 /404.html;
+        location = /404.html {
+        }
+        error_page 500 502 503 504 /50x.html;
+        location = /50x.html {
+        }
+}

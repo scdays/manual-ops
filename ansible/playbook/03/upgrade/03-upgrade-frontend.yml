@@ -1,0 +1,5 @@
+- hosts: 
+  - frontend
+  roles:
+  - prepare/variables
+  - frontend-{{depart}}

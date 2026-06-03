@@ -1,0 +1,126 @@
+- block:
+  - name: 创建 {{ postgresql_dbname }} 数据库
+    postgresql_db:
+      name: "{{ postgresql_dbname }}"
+      encoding: UTF-8
+      login_host: "{{ postgresql_host }}"
+      login_port: "{{ postgresql_port }}"
+      login_user: "postgres"
+      login_password: "{{ postgresql_password }}"
+      state: present
+
+  - name: 创建数据库连接用户
+    postgresql_user:
+      name: "{{ postgresql_user }}"
+      password: "{{ postgresql_password }}"
+      db: "{{ postgresql_dbname }}"
+      login_host: "{{ postgresql_host }}"
+      login_port: "{{ postgresql_port }}"
+      login_user: "postgres"
+      login_password: "{{ postgresql_password }}"
+      priv: "CONNECT/ALL"
+      state: present
+  delegate_to: localhost
+  run_once: yes
+
+- name: 查询nacos命名空间
+  uri:
+    url: "http://{{ nacos_host }}:{{ nacos_port }}/nacos/v1/console/namespaces"
+    method: GET
+  register: nacos_ns_result
+  run_once: yes
+
+- name: 创建nacos命名空间
+  uri:
+    url: "http://{{ nacos_host }}:{{ nacos_port }}/nacos/v1/console/namespaces"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      customNamespaceId: "{{ backend_product }}"
+      namespaceName: "{{ backend_product }}"
+  when: backend_product not in nacos_ns_result.json.data | map(attribute='namespace')
+  run_once: yes
+
+- name: 构建配置内容
+  template:
+    src: "{{ backend_local }}/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.yml"
+    dest: "/tmp/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.yml"
+  with_items: "{{ jar_type }}"
+  when:
+  - jar_type==item 
+
+- name: 查看配置内容
+  shell: |
+    cat /tmp/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.yml
+    rm -rf /tmp/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.yml
+  with_items: "{{ jar_type }}"
+  when:
+  - jar_type==item 
+  register: config_content
+
+- name: 向nacos写入配置
+  uri:
+    url: "http://{{ nacos_host }}:{{ nacos_port }}/nacos/v1/cs/configs"
+    method: POST
+    headers:
+      Content-Type: "application/x-www-form-urlencoded"
+    body: "tenant={{ backend_product }}&dataId={{ item | regex_replace('backend-', '') }}&group={{ backend_env }}&type=yaml&content={{ config_content.results | selectattr('item', 'equalto', item) | map(attribute='stdout') | first | urlencode }}"
+  with_items: "{{ jar_type }}"
+  when:
+  - jar_type==item 
+
+- name: 下发服务包
+  copy:
+    src: "{{ backend_local }}/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar"
+    dest: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}/"
+    remote_src: false
+  with_items: "{{ jar_type }}"
+  when:
+  - jar_type==item 
+
+- name: 查询历史运行进程
+  shell: "ps -ef | grep -v grep | grep {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar | awk '{print $2}'"
+  with_items: "{{ jar_type }}"
+  when:
+  - jar_type==item 
+  register: running_processes
+
+- name: 发送停止运行命令
+  shell: "kill {{ item }}"
+  with_items: "{{ running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list }}"
+  
+- name: 等待30秒进程停止
+  wait_for:
+    path: "/proc/{{ item }}/status"
+    state: absent
+    timeout: 30
+  ignore_errors: yes
+  with_items: "{{ running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list }}"
+  register: killed_processes
+  when: running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list | length > 0
+
+- name: 强制杀死未停止程序进程
+  shell: "kill -9 {{ item }}"
+  ignore_errors: yes
+  with_items: "{{ killed_processes.results | selectattr('failed', 'equalto', true) | map(attribute='item') | list }}"
+  when: killed_processes.results | selectattr('failed', 'equalto', true) | map(attribute='item') | list | length > 0
+
+- name: 启动程序
+  shell: "nohup java -jar {{ backend_vars[item | regex_replace('-', '_')]['jvm_arg'] }} -Dspring.application.product={{ backend_product }} -Dspring.application.name={{ item | regex_replace('backend-', '') }} -Dspring.application.env={{ backend_env }} -Dspring.application.nacos={{ nacos_host }}:{{ nacos_port }} {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar &"
+  args:
+    chdir: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item' 
+  - jar_type==item 
+  - backend_vars[item | regex_replace('-', '-')]['jar_arg'] is undefined
+
+- name: 启动程序
+  shell: "nohup java -jar {{ backend_vars[item | regex_replace('-', '_')]['jvm_arg'] }} {{ backend_vars[item | regex_replace('-', '_')]['jar_arg'] }} -Dspring.application.product={{ backend_product }} -Dspring.application.name={{ item | regex_replace('backend-', '') }} -Dspring.application.env={{ backend_env }} -Dspring.application.nacos={{ nacos_host }}:{{ nacos_port }} {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar &"
+  args:
+    chdir: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item' 
+  - jar_type==item 
+  - backend_vars[item | regex_replace('-', '-')]['jar_arg'] is defined

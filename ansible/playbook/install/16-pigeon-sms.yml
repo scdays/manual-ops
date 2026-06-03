@@ -1,0 +1,6 @@
+- hosts: 
+  - pigeon_sms
+  roles:
+  - prepare/variables
+  - prepare/base
+  - pigeon

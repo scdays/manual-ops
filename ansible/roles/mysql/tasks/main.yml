@@ -1,0 +1,132 @@
+- name: 移除 mariadb-libs
+  yum:
+    name:
+      - mariadb-libs
+    state: absent
+
+- name: 移除旧的配置信息
+  file:
+    path: /etc/my.cnf
+    state: absent
+
+- name: 创建 MySql 用户组
+  group:
+    name: mysql
+    system: yes
+    state: present
+  
+- name: 创建 MySql 用户
+  user:
+    group: mysql
+    name: mysql
+    system: yes
+    create_home: false
+    shell: /bin/false
+    state: present
+
+- name: 安装 MySql 依赖包
+  yum:
+    name:
+      - tzdata
+      - libaio
+      - libaio-devel
+      - numactl-devel
+      - perl-Data-Dumper
+      - ncurses-libs
+      - python2-PyMySQL
+    state: present
+    enablerepo: base
+
+- name: 下载并解压 MySql 安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/mysql-{{ mysql_version }}-linux-glibc2.12-x86_64.tar.xz"
+    dest: /usr/local/
+    creates: /usr/local/mysql
+    remote_src: yes
+    owner: mysql
+    group: mysql
+  register: mysql_unarchive
+
+- name: 将 /usr/local/mysql-{{ mysql_version }}-linux-glibc2.12-x86_64 移动至 /usr/local/mysql
+  shell: mv /usr/local/mysql-{{ mysql_version }}-linux-glibc2.12-x86_64 /usr/local/mysql
+  when: mysql_unarchive is changed
+  tags:
+    - skip_ansible_lint
+
+- name: 修改 MySql 依赖文件夹授权
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: mysql
+    group: mysql
+  loop:
+    - /usr/local/mysql/etc/
+    - /data/mysql
+    - /var/log/mysqld
+    - /var/run/mysqld
+
+- name: 创建 my.cnf 配置文件
+  template:
+    src: my.cnf.j2
+    dest: /usr/local/mysql/etc/my.cnf
+    owner: mysql
+    group: mysql
+    validate: /usr/local/mysql/bin/mysqld --defaults-file=%s --validate-config
+
+- name: 为 mysqladmin 创建 /root/.my.cnf
+  template:
+    src: mysqladmin.my.cnf.j2
+    dest: /root/.my.cnf
+    owner: root
+    group: root
+    mode: 0400
+
+- name: 创建 MySql 日志分割策略
+  template:
+    src: mysql-log-rotate.j2
+    dest: /etc/logrotate.d/mysql
+    owner: root
+    group: root
+    mode: 0644
+
+- name: 创建 MySql 启动脚本
+  template:
+    src: mysqld.init.j2
+    dest: /etc/init.d/mysqld
+    mode: 0755
+
+- name: 查看 MySql 数据目录是否初始化
+  shell: ls -lA /data/mysql | grep -v total | wc -l
+  register: need_to_initialize
+  changed_when: false
+  tags:
+    - skip_ansible_lint
+
+- name: 初始化 MySql 数据目录
+  shell: /usr/local/mysql/bin/mysqld --initialize-insecure --user=mysql --basedir=/usr/local/mysql --datadir=/data/mysql
+  register: mysql_initialize_status
+  when:
+    - need_to_initialize.stdout|int <= 1
+  tags:
+    - skip_ansible_lint
+
+- name: 启动 MySql 服务
+  systemd:
+    daemon_reload: yes
+    name: mysqld
+    state: started
+    enabled: yes
+
+- name: 修改 MySql root 密码
+  mysql_user:
+    name: root
+    host: "{{ item }}"
+    priv: "*.*:ALL,GRANT"
+    password: "{{ mysql_root_password }}"
+    login_user: root
+    login_unix_socket: /var/run/mysqld/mysqld.sock
+    sql_log_bin: false
+  when: mysql_initialize_status is not skipped
+  loop:
+  - "%"
+  - localhost

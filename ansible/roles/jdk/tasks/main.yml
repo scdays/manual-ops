@@ -1,0 +1,16 @@
+- name: 判断是否安装 OPENJDK
+  shell: >
+    rpm -qa|grep openjdk|wc -l
+  register: openjdk_install
+
+- name: 卸载 OPENJDK
+  shell: >
+   rpm -qa|grep openjdk|xargs rpm -e --nodeps
+  ignore_errors: true
+  when: openjdk_install.stdout != "0"
+
+- name: 安装 JDK1.8
+  yum:
+    name: "jdk1.8"
+    state: present
+    enablerepo: base

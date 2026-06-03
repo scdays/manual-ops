@@ -1,0 +1,6 @@
+# zookeeper&kafka 节点重新启动
+- hosts: 
+  - zookeeper_kafka
+  roles:
+  - prepare/variables
+  - zookeeperkafka/restart

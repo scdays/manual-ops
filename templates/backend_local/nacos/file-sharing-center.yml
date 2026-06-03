@@ -1,0 +1,55 @@
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 3000
+        readTimeout: 300000
+ribbon: 
+  MaxAutoRetries: 0
+  MaxAutoRetriesNextServer: 0
+management:
+  endpoints:
+    enabled-by-default: false
+spring:
+  autoconfigure:
+    exclude: 
+    - com.botany.spore.core.config.Swagger2Config
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  cloud:
+    inetutils:
+      preferred-networks: {{ PREFERRED_NETWORKS }}
+      ignored-interfaces: {{ IGORED_INTERFACES }}
+  redis:
+    database: {{ REDIS_DB_ASSET }}
+    host: {{ REDIS_HOST }}
+    port: {{ REDIS_PORT }}
+    password: {{ REDIS_PASSWORD }}
+    enable: true
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 200MB
+common:
+  page:
+    current: pageNo
+    size: pageSize
+    total: totalCount
+    records: data
+    pages: totalPage
+  crypto:
+    type: {{ CRYPTO_AES }}
+    key: {{ CRYPTO_KEY }}
+logging:
+  level:
+    com.vtc.file: {{ LOG_LEVEL }}
+vtc:
+  file:
+    store:
+      storage-type: 0
+      end-point: http://{{ MINIO_HOSTS }}:{{ MINIO_PORT }}
+      access-key: {{ MINIO_ROOT_USER }}
+      secret-key: {{ MINIO_ROOT_PASSWORD }}
+      bucket-prefix: {{ MINIO_BUCKET_PREFIX }}
+      access-control: {{ MINIO_ACCESS_CONTROL }}

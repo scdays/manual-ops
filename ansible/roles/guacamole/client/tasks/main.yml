@@ -1,0 +1,98 @@
+- name: 检测前置服务 gucamole-server {{hostvars[guacamole_server_host].ansible_host}}端口4822状态
+  wait_for:
+    host: "{{hostvars[guacamole_server_host].ansible_host}}"
+    port: 4822
+    timeout: 10 # 超时设置
+  ignore_errors: True
+
+- name: 检测前置服务 redis {{ redis_ztgserver }}端口{{ redis_port }}状态
+  wait_for:
+    host: "{{ redis_ztgserver }}"
+    port: "{{ redis_port }}"
+    timeout: 10 # 超时设置
+  ignore_errors: True
+
+- name: 检测前置服务 audit-log-nginx {{ audit_log_ip }}端口8080状态
+  uri:
+    url: "http://{{ audit_log_ip }}:8080/mydb"
+    body: "{{ test_mydb_url }}"
+    headers: 
+      Content-Type: "application/xml;charset=utf-8"
+    return_content: yes
+  register: this
+  until: this.status == 200
+  retries: 5 # 重试次数
+  delay: 5 # Every 5 seconds
+  failed_when: "'db failure2' not in this.content"
+  ignore_errors: True
+
+- name: 创建 guacamole-client 配置文件目录
+  file: 
+    path: "/etc/guacamole/extensions"
+    state: directory
+
+- name: 创建 guacamole-client 安装目录
+  file: 
+    path: "{{ guacamole_client_path }}/guacamol/client/"
+    state: directory
+
+- name: 下载并解压 TOMCAT 安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/guacamole/client/{{ item.src }}"
+    dest: "{{ guacamole_client_path }}/guacamol/client"
+    remote_src: yes
+  with_items:
+    - {src: "apache-tomcat-8.5.45.tar.gz"}
+
+- name: 下发 guacamole-client 证书文件
+  copy: 
+    src: "{{ item.src }}" 
+    dest: "{{ guacamole_client_path }}/guacamol/client/apache-tomcat-8.5.45/conf/{{ item.src }}"
+    force: yes
+  with_items:
+    - {src: "webterminal.cer"}
+    - {src: "webterminal.keystore"}
+
+- name: 下发 server.xml 配置文件
+  copy: 
+    src: server.xml 
+    dest: "{{ guacamole_client_path }}/guacamol/client/apache-tomcat-8.5.45/conf/server.xml"
+    force: yes
+
+- name: 下发 guacamole.properties 配置文件
+  template: 
+    src: guacamole.properties.j2 
+    dest: /etc/guacamole/guacamole.properties
+
+- name: 部署 WAR 包
+  get_url: 
+    url: "http://yum.custom.local:12480/guacamole/client/guacamole.war"
+    dest: "{{ guacamole_client_path }}/guacamol/client/apache-tomcat-8.5.45/webapps/"
+    force: yes
+
+- name: 部署 guacamole-client 认证包
+  get_url: 
+    url: "http://yum.custom.local:12480/guacamole/client/guacamole-auth-ticket-{{ guacamole_client_auth_version }}.jar"
+    dest: /etc/guacamole/extensions/guacamole-auth-ticket-{{ guacamole_client_auth_version }}.jar 
+    force: yes
+
+- name: 增加 guacamole-client 执行权限
+  file:
+    path: "{{ guacamole_client_path }}/guacamol/client/apache-tomcat-8.5.45/bin"
+    state: directory
+    mode: 0755
+    recurse: true  
+
+- name: 启动 guacamole-client 㐏
+  shell:
+    cmd: nohup ./startup.sh &
+    chdir: "{{ guacamole_client_path }}/guacamol/client/apache-tomcat-8.5.45/bin"
+
+- name: 检测 gucamole-client 服务端口8080/8443状态
+  wait_for:
+    host: "{{ current_host_ip }}"
+    port: "{{ item.port }}" 
+    timeout: 10 # 超时设置
+  with_items:
+    - {port: "8080"}
+    - {port: "8443"}

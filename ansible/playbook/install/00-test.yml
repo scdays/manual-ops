@@ -1,0 +1,16 @@
+# 安装前端微应用
+- hosts: 
+  - postgre
+  roles:
+  - prepare/variables
+  - prepare/base
+  - postgre
+
+# # 安装后端微服务
+- hosts: 
+  - backend-*
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend

@@ -1,0 +1,50 @@
+LOCAL_FILES_PATH: /etc/ansible/core/
+REMOTE_USER_ADMIN: root
+REMOTE_USER_ADMIN_PASSWORD: mima
+REMOTE_USER_COMMON: putongyonghu
+REMOTE_USER_COMMON_PASSWORD: mima
+REMOTE_PREFIX_PATH: /data/
+
+SOFTWARE_NAME_JDK: jdk-8u172-linux-x64.tar.gz
+
+SOFTWARE_NAME_NGINX: nginx-1.10.2.tar.gz
+SOFTWARE_NAME_NGINX_WORKSPACE: nginx_workspace_v1.10.2.tar.gz
+
+CONFIG_NAME_NGINX: nginx-config.tar.gz
+BACKUP_NAME_NGINX: nginx-backup.tar.gz
+
+SOFTWARE_NAME_NODE: node-v6.14.2.tar.gz
+SOFTWARE_NAME_NODE_WORKSPACE: node_workspace-v6.14.2.tar.gz
+
+SOFTWARE_NAME_ZOOKEEPER: zookeeper-3.4.11.tar.gz
+
+SOFTWARE_VERSION_ZOOKEEPER: 3.4.11
+
+APPLICATION_INFORMATION_LIST : 
+  - 
+    name: asset-brain
+    version: 3.0
+    suffix: .zip
+  -
+    name: asset-detection
+    version: 3.0
+    suffix: .zip
+
+NACOS_CONFIG:
+  - dataId: demo.json
+    group: demoGroup
+    type: json
+    content: "{{ DEMO_JSON_NACOS_CONFIG | from_json | to_nice_json(indent=2) }}"
+    tenant: "{{ NACOS_NAMESPACE }}"
+
+  - dataId: application.yaml.yaml
+    group: demoGroup
+    type: yaml
+    content: "{{ NACOS_CONFIG_YAML_ASSET_BRAIN }}"
+    tenant: "{{ NACOS_NAMESPACE }}"
+
+  - dataId: demo.properties
+    group: demoGroup
+    type: properties
+    content: "{{ demo_properties_nacos_config }}"
+    tenant: "{{ NACOS_NAMESPACE }}"

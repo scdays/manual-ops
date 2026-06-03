@@ -1,0 +1,5 @@
+# 初始化审计数据
+- hosts: 
+  - postgre
+  roles:
+  - initaudit

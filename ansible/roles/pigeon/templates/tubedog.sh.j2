@@ -1,0 +1,45 @@
+#! /bin/sh
+
+host_dir=`echo ~`                                       # 当前用户根目录
+proc_name="{{ pigeon_path }}/pigeon/pigeon/tube/bin/tube"                             # 进程名
+file_name="{{ pigeon_path }}/pigeon/tube_monitor.log"                         # 日志文件
+pid=0
+
+proc_num()                                              # 计算进程数
+{
+    num=`ps -ef | grep $proc_name | grep -v grep | wc -l`
+    return $num
+}
+
+proc_id()                                               # 进程号
+{
+    pid=`ps -ef | grep $proc_name | grep -v grep | awk '{print $2}'`
+}
+
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/elasticlient/lib64:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/libxml2/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/curl/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/ace/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/librdkafka/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/nghttp2/lib64:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/libevent/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/openssl/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/boost/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/gsoap/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/isl/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/gmp/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/mpfr/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/mpc/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH={{ pigeon_path }}/pigeon/depends/gcc/lib64:$LD_LIBRARY_PATH
+
+proc_num
+number=$?
+if [ $number -eq 0 ]                                    # 判断进程是否存在
+then
+    # 重启进程的命令，请相应修改
+    {{ pigeon_path }}/pigeon/pigeon/tube/bin/tube -d 8890
+    # 获取新进程号
+    proc_id
+    # 将新进程号和重启时间记录
+    echo ${pid}, `date` >> $file_name
+fi

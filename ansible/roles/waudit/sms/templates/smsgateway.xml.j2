@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<strategy>
+  <head>
+    <meta name="basic" catalog="smsgateway" version="1.0" udate="2020-10-18 12:01:02" />
+    <stru>
+     <effecttag name="service/parm" key="name" />
+     <effecttag name="validsender/app" key="name" />
+     <effecttag name="validsender/ip" key="name" />
+     <effecttag name="cmpp/parm" key="name" />
+     <effecttag name="interface/parm" key="name" />
+     <effecttag name="auditlog/parm" key="name" />
+     <effecttag name="auditlog/sendfields/field" key="name" />
+     <effecttag name="auditlog/recvfields/field" key="name" />
+     <effecttag name="dict/parm" key="name" />
+    </stru>
+  </head>
+  <service>
+    <!-- 服务端口 -->
+    <parm name="grpcport">8093</parm>   
+     <!-- 接收消息处理线程数 -->
+    <parm name="recvworkthd">10</parm>
+    <!-- 返回消息处理线程数 -->
+    <parm name="backworkthd">10</parm>
+    <!-- 线程缓冲区大小 -->
+    <parm name="workbufferm">2</parm>
+    <!-- 日志参数 -->
+    <parm name="log"><![CDATA[-s ../log/smsgateway.log -i 600 -m 20000 -N 10 -f VERBOSE_LITE|OSTREAM -p DEBUG|INFO|WARNING|NOTICE|ERROR|CRITICAL|ALERT|EMERGENCY]]></parm>
+    <!-- 是否开启DEBUG日志 -->
+    <parm name="debug">true</parm>
+    <parm name="reloadintervalm">1440</parm>
+    <!-- 允许接入系统-应用id长度（该长度不能大于4）-->
+    <parm name="validsenderidlength">{{validsenderidlength}}</parm>
+  </service>
+  <validsender>
+    <app name="4a" id="{{validsender_id}}">
+      {% for config in cmpp_allow_ip %}
+      {% for key, value in config.items() %}
+      <ip  name="{{ key|string }}">{{ value|string }}</ip>      
+      {% endfor %}
+      {% endfor %}
+    </app>
+  </validsender>
+  <cmpp>
+    <parm name="version">18</parm>
+    <parm name="ismg">{{ cmpp_ismg }}</parm>
+    <parm name="port">{{ cmpp_port }}</parm>
+    <parm name="spid">{{ cmpp_spid }}</parm>
+    <parm name="sppwd">{{ cmpp_sppwd }}</parm>
+    <parm name="sn">{{ cmpp_sn }}</parm>
+    <parm name="feetype">02</parm>
+    <parm name="feecode">000000</parm>
+    <parm name="timeout">120</parm>
+    <parm name="heart">30</parm>
+    <parm name="window">16</parm>
+    <parm name="resend">3</parm>
+    <parm name="registered_delivery">0</parm>
+  </cmpp>
+  <interface>
+    <parm name="auditlog">http://www.nginx.waudit.config.cn:8080/avro?avsc=PlatformLog</parm>
+    <parm name="auditlogschema">http://www.nginx.waudit.config.cn:8080/CloudWaudit_PolicyFiles?avsc=PlatformLog</parm>
+    <parm name="mydb">http://www.nginx.waudit.config.cn:8080/mydb</parm>
+    <parm name="replytoken"><![CDATA[Authorization:JWT eyJhbGciOiJIUzI1NiJ9.eyJqdGkiOiIyNTE4OTgzNC0xMDRmLTRiZmMtYWVhMy0zYzRkMmNhMDcxMjkiLCJpYXQiOjE2MDMzNTQyODcsImlzcyI6InNwb3JlLXNlY3VyaXR5Iiwic3ViIjoie1widWlkXCI6XCJhZG1pblwiLFwic2Vzc2lvblRpbWVvdXRcIjoxODAwLFwiaWRcIjpcIjEwMDBcIixcIm9yZ1wiOlwiMVwiLFwidXNlcm5hbWVcIjpcImFkbWluXCJ9IiwiZXhwIjoxNjAzMzU0MzQ3fQ.gyjw-Elx48Pi9NnrJyATubPocJ1pQMDK-6vghbXq2bk]]></parm>
+  </interface>
+  <auditlog>
+    <sendfields>
+      <field name="logType">SMS</field>
+      <field name="firstTypeID">9</field>
+      <field name="firstTypeName">系统管理</field>
+      <field name="secondTypeID">906</field>
+      <field name="secondTypeName">短信</field>
+      <field name="thirdTypeID">990601</field>
+      <field name="thirdTypeName">发送短信</field>
+      <field name="operateCode">9-906-990601</field>
+      <field name="operateName">系统管理-短信-发送短信</field>
+    </sendfields>
+    <recvfields>
+      <field name="logType">SMS</field>
+      <field name="firstTypeID">9</field>
+      <field name="firstTypeName">系统管理</field>
+      <field name="secondTypeID">906</field>
+      <field name="secondTypeName">短信</field>
+      <field name="thirdTypeID">990602</field>
+      <field name="thirdTypeName">接收短信</field>
+      <field name="operateCode">9-906-990602</field>
+      <field name="operateName">系统管理-短信-接收短信</field>
+    </recvfields>
+  </auditlog>
+  <dict>
+    <parm name="engine_name">短信交换网关</parm>
+    <parm name="send_op">发送短信</parm>
+    <parm name="send_succ">发送短信成功</parm>
+    <parm name="send_fail">发送短信失败</parm>
+    <parm name="recv_op">接收短信</parm>
+  </dict>
+
+</strategy>

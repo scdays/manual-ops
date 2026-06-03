@@ -1,0 +1,75 @@
+# 主工程静态文件、反向代理服务配置
+server {
+        server_name  _;  # 配置的域名，下划线代表所有域名
+        set $root "{{ frontend_remote }}/{{ frontend_package_name | regex_replace('.tar.gz', '') }}";
+        listen {{ frontend_manage_port }};    # 配置监听的端口
+
+        # 主工程静态文件
+        location / {
+                add_header Access-Control-Allow-Origin *;
+                add_header Access-Control-Allow-Methods 'GET, POST, OPTIONS';
+                add_header Access-Control-Allow-Headers 'DNT,X-Mx-ReqToken,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization';
+                root   $root/master;                           # 网站根目录，这里选用主应用构建后的文件目录
+                index  index.html;                             # 默认首页文件
+                try_files  $uri $uri/ /index.html;   # 兼容 history 路由模式，找不到的文件直接重定向到 index.html
+                expires -1;                                    # 首页一般没有强制缓存
+                add_header Cache-Control no-cache;
+                add_header Pragma no-cache;
+        }
+        # 站内信模块长连接反向代理
+        location /websocket {
+                proxy_pass    http://{{ gateway_host }}:{{ gateway_port }}/inbox-model/websocket;
+                proxy_redirect http://{{ gateway_host }}:{{ gateway_port }}/inbox-model/websocket /websoket;
+                proxy_http_version 1.1;
+                proxy_set_header Upgrade $http_upgrade;
+                proxy_set_header Connection "upgrade";
+                proxy_read_timeout 3660s;
+        }
+        # 长连接反向代理emer-model/websocket|alarm-model/websocket|inbox-model/websocket
+        location ~ /({{ nginx_location_reverse_proxy_http_upgrade}}) {
+                proxy_pass http://{{ gateway_host }}:{{ gateway_port }};
+                proxy_http_version 1.1;
+                proxy_set_header Upgrade $http_upgrade;
+                proxy_set_header Connection "upgrade";
+                proxy_read_timeout 3660s;
+        }
+        # http反向代理
+        location ~ /({{ nginx_location_reverse_proxy_http }}) {
+                proxy_pass http://{{ gateway_host }}:{{ gateway_port }};
+                proxy_set_header   X-Forwarded-Proto $scheme;
+                proxy_set_header   Host  $http_host;
+                set $Real $proxy_add_x_forwarded_for;
+                if ( $Real ~ (\d+)\.(\d+)\.(\d+)\.(\d+),(.*) ){
+                        set $Real $1.$2.$3.$4;
+                }
+                proxy_set_header   X-real-ip         $Real;
+                proxy_set_header   X-Forwarded-For   $Real;
+        }
+        # 前端子工程静态文件
+        location ~ /(system|components|basic|vulnerability|infoAssets|networkMapping|threatIntelligence|riskWarning|maintain|portraitretrieval|other|collect|pearFront|leak|oneClick|mail|chart|topology|assetLeak|taxus) {
+                add_header Access-Control-Allow-Origin *;
+                add_header Access-Control-Allow-Methods 'GET, POST, OPTIONS';
+                add_header Access-Control-Allow-Headers 'DNT,X-Mx-ReqToken,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization';
+                root   $root;           # 网站根目录，这里选用 react 子应用构建后的文件目录
+                index  index.html;      # 默认首页文件
+                try_files  $uri $uri/ /index.html;
+                add_header Cache-Control no-cache;
+                add_header Pragma no-cache;
+        }
+}
+# 子工程静态文件
+# server {
+#         server_name  _;
+#         set $root "{{ frontend_remote }}/{{ frontend_package_name | regex_replace('.tar.gz', '') }}";
+#         listen  {{ frontend_other_port }};    # 配置监听的端口
+#         location / {
+#                 add_header Access-Control-Allow-Origin *;
+#                 add_header Access-Control-Allow-Methods 'GET, POST, OPTIONS';
+#                 add_header Access-Control-Allow-Headers 'DNT,X-Mx-ReqToken,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization';
+#                 root   $root;           # 网站根目录，这里选用 react 子应用构建后的文件目录
+#                 index  index.html;      # 默认首页文件
+#                 try_files  $uri $uri/ /index.html;
+#                 add_header Cache-Control no-cache;
+#                 add_header Pragma no-cache;
+#         }
+# }

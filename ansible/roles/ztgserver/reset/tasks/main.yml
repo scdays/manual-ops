@@ -1,0 +1,30 @@
+- name: 停止 ztg-server 服务
+  shell: ./stop
+  args:
+    chdir: "{{ ztg_path }}/ztg"
+  ignore_errors: True
+
+- name: 卸载 ztg-server 
+  shell: ./uninstall
+  args:
+    chdir: "{{ ztg_path }}/ztg"
+  ignore_errors: True
+
+- name: 删除安装文件
+  file: 
+    path: "{{item.path}}"
+    state: absent
+  with_items:
+    - {path: "{{ ztg_path }}/ztg"}
+
+- name: 删除 ZTG_HOME LD_LIBRARY_PATH 环境变量
+  lineinfile:
+    dest: /root/.bashrc
+    regexp: "{{ item.regexp }}" 
+    state: absent
+  with_items:
+    - {regexp: "^export ZTG_HOME" }
+    - {regexp: "^export LD_LIBRARY_PATH"}
+
+- name: 重载/root/.bashrc
+  shell: source /root/.bashrc

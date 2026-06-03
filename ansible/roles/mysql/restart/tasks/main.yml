@@ -1,0 +1,13 @@
+- name: 停止 MySql 服务
+  systemd:
+    name: mysqld
+    state: stopped
+    enabled: no
+  ignore_errors: yes
+
+- name: 启动 MySql 服务
+  systemd:
+    daemon_reload: yes
+    name: mysqld
+    state: started
+    enabled: yes

@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<instances>
+	<instance id="example01" dbase="mysql" enabled="yes" connections="15" maxconnections="25" maxqueuelength="25" growby="1" runasuser="wauditer" runasgroup="wauditer" cursors="20" maxcursors="100" cursors_growby="1">
+		<passwordencryptions>
+			<passwordencryption module="rot" id="rot13enc" count="13"/>
+			<passwordencryption module="rot" id="rot10enc" count="10"/>
+		</passwordencryptions>
+		<users>
+			<user user="wauditor" password="z~ZBz*wrnfHv" passwordencryptionid="rot13enc"/>
+		</users>
+		<connections>
+			<connection string="user=auditor;password=w~WYw*tokcEs;db=auditdb;host=127.0.0.1;port=3306;charset=utf-8" passwordencryptionid="rot10enc"/>
+		</connections>
+	</instance>
+    <!--
+	<instance id="example03" dbase="oracle">
+		<users>
+		    <user user="auditor" password="753f3abce5b2c049"/>
+		</users>
+		<connections>
+            <connection string="user=mvtech;password=Ab123456;oracle_sid=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST=172.16.3.23)(PORT=1521)))(CONNECT_DATA=(SERVICE_NAME=helowin)))"/>
+		</connections>
+	</instance>
+	-->
+</instances>

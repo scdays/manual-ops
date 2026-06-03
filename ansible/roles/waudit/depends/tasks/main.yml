@@ -1,0 +1,30 @@
+- name: 解压depends安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/waudit/depends.tar.gz"
+    dest: /tmp/
+    remote_src: yes
+
+- name: 安装审计依赖
+  command: rpm -i --force --nodeps *.rpm
+  args:
+    chdir: /tmp/depends
+    
+- name: 设置wauditer密码
+  user: 
+    name: "wauditer" 
+    password: "{{ wauditer_password | password_hash('sha512') }}"
+    update_password: always
+
+- name: 配置 hosts 域名解析：{{ hostvars[inventory_hostname].ansible_host }} {{ waudit_nginx_host }}
+  lineinfile:
+    dest: /etc/hosts
+    line: "{{ hostvars[inventory_hostname].ansible_host }} {{ waudit_nginx_host }}"
+    regexp: "{{ waudit_nginx_host }}"
+    state: present
+
+- name: 清除临时文件
+  file: 
+    path: "{{item.path}}"
+    state: absent
+  with_items:
+    - {path: "/tmp/depends"}

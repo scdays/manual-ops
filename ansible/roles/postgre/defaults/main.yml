@@ -1,0 +1,4 @@
+postgresql_version: "9.6.24"
+postgresql_dir: /opt/postgre96
+postgresql_user: "pguser"
+postgresql_password: "es#USER258"

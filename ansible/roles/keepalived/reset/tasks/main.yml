@@ -1,0 +1,19 @@
+- name: 停止 keepalived 服务
+  systemd:
+    name: keepalived
+    state: stopped
+  ignore_errors: True
+
+- name: 删除 keepalived 配置文件
+  file: 
+    path: "{{item.path}}"
+    state: absent
+  with_items:
+    - {path: "/etc/keepalived"}
+
+- name: 卸载 keepalived 软件包
+  yum: 
+    name: 
+    - keepalived
+    state: absent
+  ignore_errors: True

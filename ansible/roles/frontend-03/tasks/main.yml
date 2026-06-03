@@ -1,0 +1,76 @@
+- name: 检查前端服务包是否存在
+  stat:  
+    path: "{{ frontend_remote }}/{{ frontend_package_name | regex_replace ('.tar.gz', '') }}"
+  register: foo_stat
+
+- name: 备份当前服务包
+  command: mv "{{ frontend_remote }}/{{ frontend_package_name | regex_replace ('.tar.gz', '') }}" "{{ frontend_remote }}/{{ ansible_date_time.iso8601_basic_short | regex_replace('T', '') }}"
+  when: 
+  - foo_stat.stat.exists
+
+- name: 移除旧的服务包
+  shell: ls {{ frontend_remote }}/ | grep -v {{ frontend_package_name }} | xargs rm -rf
+  
+- name: 下发服务包
+  copy:
+    src: "{{ frontend_local }}/{{ frontend_package_name }}"
+    dest: "{{ frontend_remote }}/"
+    remote_src: no 
+
+- name: 解压前端安装包
+  unarchive:
+    src: "{{ frontend_remote }}/{{ frontend_package_name }}"
+    dest: "{{ frontend_remote }}/"
+    remote_src: yes
+
+- name: 修改前端 front_master 配置
+  template:
+    src: "front_master_index.js.j2"
+    dest: "{{ frontend_remote }}/{{ frontend_package_name | regex_replace('.tar.gz', '') }}/master/conf/index-online.js"
+    remote_src: false
+
+- name: 修改前端 title 信息
+  replace:
+    path: "{{ frontend_remote }}/{{ frontend_package_name | regex_replace('.tar.gz', '') }}/{{ item }}/index.html"
+    regexp: "<title>([\\s\\S]{1,100})</title>"
+    replace: "<title>{{ APP_TITLE }}</title>"
+  with_items: 
+    - "master"
+
+- name: 创建 nginx include 目录
+  shell: "mkdir -p /etc/nginx/http-conf-nginx && mkdir -p /etc/nginx/https-conf-nginx"
+
+- name: 生成 /etc/nginx/nginx.conf 配置
+  template:
+    src: "nginx.conf.j2"
+    dest: "/etc/nginx/nginx.conf"
+    owner: root
+    mode: 0644
+  register: configuration_result
+
+- name: 生成 http-nginx-master.conf 配置
+  template:
+    src: "http-conf-nginx/nginx-master.conf.j2"
+    dest: "/etc/nginx/http-conf-nginx/nginx-master.conf"
+    owner: root
+    mode: 0644
+
+- name: 生成 http-nginx-attack-surface.conf 配置
+  template:
+    src: "http-conf-nginx/nginx-attack-surface.conf.j2"
+    dest: "/etc/nginx/http-conf-nginx/nginx-attack-surface.conf"
+    owner: root
+    mode: 0644
+
+- name: 生成 http-nginx-attack-surface.conf 配置
+  template:
+    src: "http-conf-nginx/nginx-disposal.conf.j2"
+    dest: "/etc/nginx/http-conf-nginx/nginx-disposal.conf.j2.conf"
+    owner: root
+    mode: 0644
+
+- name: 启动/重启 Nginx
+  service:
+    name: nginx
+    state: reloaded
+    enabled: yes

@@ -1,0 +1,13 @@
+- name: 卸载 libicu.rpm 补丁
+  shell: rpm -e libicu-50.2-4.el7_7.x86_64
+  when:
+    - ansible_distribution == "CentOS" and ansible_distribution_version is version('7.9', '==')
+  ignore_errors: True
+
+- name: 停止 Nignx 服务
+  command: nginx -s stop
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+  ignore_errors: True

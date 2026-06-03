@@ -1,0 +1,6 @@
+# mysql4nacos 节点重启
+- hosts: 
+  - mysql4nacos
+  roles:
+  - prepare/variables
+  - mysql/restart

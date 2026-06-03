@@ -1,0 +1,99 @@
+- name: 检测前置服务 redis {{redis_ztgserver}}端口{{ redis_port }}状态
+  wait_for:
+    host: "{{redis_ztgserver}}"
+    port: "{{ redis_port }}"
+    timeout: 10 # 超时设置
+
+- name: 检测前置服务 audit-log-nginx {{audit_log_ip}}端口8080状态
+  uri:
+    url: "http://{{audit_log_ip}}:8080/mydb"
+    body: "{{ test_mydb_url }}"
+    headers: 
+      Content-Type: "application/xml;charset=utf-8"
+    return_content: yes
+  register: this
+  until: this.status == 200
+  retries: 5 # 重试次数
+  delay: 5 # Every 5 seconds
+  failed_when: "'db failure2' not in this.content"
+  ignore_errors: True
+
+- name: 下载并解压 ztg-server 安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/{{ item.src }}"
+    dest: "{{ ztg_path }}"
+    remote_src: yes
+  with_items:
+    - {src: "ztg.tar.gz"}
+
+- name: 执行 redis 初始化脚本
+  shell: 
+    cmd: './redis-cli -h {{redis_ztgserver}} -a {{redis_pass}} -p {{ redis_port }} script load "$(cat {{ ztg_path }}/ztg/etc/json-get-redId.lua)"'
+    chdir: "/usr/bin"
+  register: redId
+
+- name: 设置 ZTG_HOME LD_LIBRARY_PATH 环境变量
+  lineinfile:
+    dest: /root/.bashrc
+    regexp: "{{item.regexp}}" 
+    line: "{{item.line}}"
+  with_items:
+    - {regexp: "^export ZTG_HOME", line: "export LD_LIBRARY_PATH={{ ztg_path }}/ztg"}
+    - {regexp: "^export LD_LIBRARY_PATH", line: "export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/lib/:$ZTG_HOME/lib/:$ZTG_HOME/xrdp/lib/:$ZTG_HOME/xrdp/lib/xrdp/:/usr/local/lib64/"}
+
+- name: 重载 /root/.bashrc
+  shell: source /root/.bashrc
+
+- name: 修改ztg-server 配置文件
+  template: 
+    src: "{{item.src}}.j2" 
+    dest: "{{ ztg_path }}/ztg/etc/{{item.src}}"
+  with_items:
+    - {src: "ztgServer.xml"}
+    - {src: "sshServer.xml"}
+    - {src: "exsetting.xml"}
+    - {src: "xrdp.ini"}
+    - {src: "charPortal.xml"}
+
+- name: 安装 ztg-server 软件包
+  shell: ./install
+  args:
+    chdir: "{{ ztg_path }}/ztg"
+
+- name: 启动 ztg-server 服务
+  shell: ./start
+  args:
+    chdir: "{{ ztg_path }}/ztg"
+
+- name: 停止 Redis 服务
+  service:
+    name: redis
+    state: stopped
+    enabled: no
+  ignore_errors: yes
+
+- name: keepalived自动配置interface信息
+  debug:
+    msg: "keepalive_network_interface={{hostvars[inventory_hostname].ansible_default_ipv4.interface}}，请核查是否正确！"
+  when: keepalive_network_interface is undefined or keepalive_network_interface==''
+
+- name: 下发 keepalived.conf 配置文件
+  template: 
+    src: keepalived.conf.j2
+    dest: /etc/keepalived/keepalived.conf
+
+- name: 启动 keepalived 服务
+  systemd:
+    name: keepalived
+    state: started
+
+- name: 检测 ztg-server 进程状态
+  shell: ps -ef | grep ztg | grep -v grep |wc -l
+  register: check_value
+  failed_when: check_value.stdout|int == 0
+
+- name: 检测 {{ ztgserver_virtual_ipaddress }}端口13336状态
+  wait_for:
+    host: "{{ ztgserver_virtual_ipaddress }}"
+    port: "13336"
+    timeout: 10 # 超时设置

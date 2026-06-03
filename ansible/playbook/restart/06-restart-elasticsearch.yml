@@ -1,0 +1,7 @@
+# elasticsearch 所有节点重启
+- hosts: 
+  - elasticsearch
+  - independent_elasticsearch
+  roles:
+  - prepare/variables
+  - elasticsearch/restart

@@ -1,0 +1,11 @@
+- name: 查询程序运行进程
+  shell: "ps -ef | grep -v grep | grep {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar | awk '{print $2}'"
+  with_items: "{{ group_names }}"
+  when:
+  - '"backend-" in item'
+  register: running_processes
+
+- name: 发送停止运行命令
+  shell: "kill -9 {{ item }}"
+  with_items: "{{ running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list }}"
+  when: running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list | length > 0

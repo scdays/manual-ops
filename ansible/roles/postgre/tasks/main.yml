@@ -1,0 +1,63 @@
+- name: 安装 postgresql96 数据库
+  yum:
+    name: 
+    - postgresql96
+    - postgresql96-server
+    - postgresql96-contrib
+    - postgresql96-libs
+    state: present
+    enablerepo: base
+  
+- name: 创建数据库安装文件夹 {{postgresql_dir}}
+  file: 
+    path: "{{ postgresql_dir }}"
+    owner: postgres
+    group: postgres
+    mode: 0750
+    recurse: yes
+    state: directory
+
+- name: 初始化 postgre 数据库
+  shell: "/usr/pgsql-9.6/bin/initdb -D {{ postgresql_dir }}"
+  become: true
+  become_method: su
+  become_user: postgres
+  become_flags: '-'
+
+- name: 修改配置数据库远程访问
+  template:
+    src: "{{ item }}.j2"
+    dest: "{{ postgresql_dir }}/{{ item }}"
+  with_items:
+    - pg_hba.conf
+    - postgresql.conf
+  become: true
+  become_method: su
+  become_user: postgres
+  become_flags: '-'
+
+- name: 修改 postgresql-9.6.service 服务启动脚本
+  lineinfile: 
+    path: /usr/lib/systemd/system/postgresql-9.6.service
+    regexp: "^Environment="
+    line: "Environment=PGDATA={{ postgresql_dir }}"
+
+- name: 启动 Postgre 数据库
+  systemd:
+    name: postgresql-9.6.service
+    state: started
+    enabled: yes
+
+- name: 校验 posrgre 服务地址{{ current_host_ip }}端口{{ postgresql_port }}状态
+  wait_for:
+    host: "{{ current_host_ip }}"
+    port: "{{ postgresql_port }}"
+    timeout: 10 # 超时设置
+
+- name: 修改 posrgres 连接密码
+  shell: >
+    psql -c "alter user postgres with password '{{ postgresql_password }}';" 
+  become: true
+  become_method: su
+  become_user: postgres
+  become_flags: '-'

@@ -1,0 +1,12 @@
+flink_version: "1.11.2"
+flink_scala_version: "bin-scala_2.12"
+flink_dir: /opt
+flink_tmp_dir: /opt/flink_tm          #需要配置挂载磁盘的大路径
+flink_rest_port: 6124                 #http访问端口
+flink_jobmanager_heap_size: 2048m
+flink_taskmanager_heap_size: 4096m    #当前服务器的内存的一半
+flink_taskmanager_numberOfTaskSlots: 4 #当前服务器的内核总数
+flink_parallelism_default: 1
+flink_jobmanager_rpc_port: 6123
+flink_user: flinkscript
+flink_password: es#USER258

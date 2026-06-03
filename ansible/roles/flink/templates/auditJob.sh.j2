@@ -1,0 +1,41 @@
+#!/bin/bash
+export LANG=zh_CN.utf8
+
+if [ $# -eq 0 ]; then
+	exec 1>&2
+	echo "Usage: ./auditJob.sh [start | stop | startOnYarn | stopOnYarn]"
+	exit 1
+fi
+
+MAIN_CLASS="ideal.mousika.job.FlinkMain"
+#jar path
+JAR_HOME="{{ flink_dir }}/mousika-job-1.0-jar-with-dependencies.jar"
+#config file path
+CONFIG_HOME="{{ flink_dir }}/config.properties"
+#flink home path
+FLINK_HOME="{{ flink_dir }}/flink-1.11.2"
+#JAVA_HOME
+#JAVA_HOME="/usr/lib/jvm/java-1.8.0-openjdk-1.8.0.292.b10-1.el7_9.x86_64"
+JAVA_HOME="/usr/lib/jvm/java-1.8.0-openjdk-1.8.0.181-7.b13.el7.x86_64/jre"
+
+if [ "${1}" == "start" ]; then
+	echo JAVA_HOME="${JAVA_HOME}";"${FLINK_HOME}"/bin/flink run -c "${MAIN_CLASS}" "${JAR_HOME}" -jobJson "${2}" -path "${CONFIG_HOME}"
+	export JAVA_HOME=${JAVA_HOME};${FLINK_HOME}/bin/flink run -c ${MAIN_CLASS} ${JAR_HOME} -jobJson ${2} -path ${CONFIG_HOME}
+	exit 0
+elif [ "${1}" == "stop" ]; then
+	echo JAVA_HOME="${JAVA_HOME}";"${FLINK_HOME}"/bin/flink cancel "${2}"
+	export JAVA_HOME=${JAVA_HOME};${FLINK_HOME}/bin/flink cancel ${2}
+	exit 0
+elif [ "${1}" == "startOnYarn" ]; then
+	echo JAVA_HOME="${JAVA_HOME}";"${FLINK_HOME}"/bin/flink run -m yarn-cluster -ynm "${2}" -c "${MAIN_CLASS}" "${JAR_HOME}" -jobJson "${3}" -path "${CONFIG_HOME}"
+	export JAVA_HOME=${JAVA_HOME};${FLINK_HOME}/bin/flink run -m yarn-cluster -ynm ${2} -c ${MAIN_CLASS} ${JAR_HOME} -jobJson ${3} -path ${CONFIG_HOME}
+	exit 0
+elif [ "${1}" == "stopOnYarn" ]; then
+	echo JAVA_HOME="${JAVA_HOME}";"${FLINK_HOME}"/bin/flink cancel "${2}"
+	yarn application -kill ${2}
+	exit 0
+else
+	exec 1>&2
+	echo "Usage: ./auditJob.sh [start | stop | startOnYarn | stopOnYarn]"
+	exit 1
+fi

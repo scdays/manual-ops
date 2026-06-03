@@ -1,0 +1,6 @@
+- hosts: 
+  - redis
+  roles:
+  #- prepare/variables
+  #- prepare/base
+  - redis

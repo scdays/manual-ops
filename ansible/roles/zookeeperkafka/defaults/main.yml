@@ -1,0 +1,11 @@
+zookeeper_version: "3.4.8"
+zookeeper_port: 2181                #zookeeper集群业务端口
+zookeeper_communication_port: 2997  #集群内部通信端口
+zookeeper_elections_port: 3997      #集群选举端口
+zookeeper_dir: /opt                #zookeepera安装文件夹所在父目录
+zookeeper_data_dir: /opt           #zookeepera数据文件夹所在父目录
+
+kafka_version: "2.11-2.3.1"
+kafka_port: 9092                    #kafka集群业务端口
+kafka_dir: /opt                    #kafka安装文件夹所在父目录
+kafka_data_dir: /opt               #kafka数据文件夹所在父目录

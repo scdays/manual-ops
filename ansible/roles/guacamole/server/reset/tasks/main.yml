@@ -1,0 +1,19 @@
+- name: 停止guacamoleServer服务
+  command: pkill guacd
+  args:
+    chdir: "{{ guacamole_server_path }}/guacamoleServer/sbin"
+  ignore_errors: True
+
+- name: 删除程序安装目录
+  file: 
+    path: "{{ guacamole_server_path }}/guacamoleServer"
+    state: absent
+
+- name: 删除 LD_LIBRARY_PATH 环境变量
+  lineinfile:
+    dest: /root/.bashrc
+    regexp: "^export LD_LIBRARY_PATH" 
+    state: absent
+
+- name: 重载 /root/.bashrc 文件
+  shell: source /root/.bashrc

@@ -1,0 +1,16 @@
+#!/bin/bash
+cat > $SERVICE_FILE <<-EOF
+[Unit]
+Description=ns_kernal
+After=network.target
+
+[Service]
+Type=forking
+User=root
+Environment=GODEBUG=cgocheck=0
+ExecStart=$LIB_DIR_MAIN/licenseMag
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF

@@ -1,0 +1,7 @@
+# flink 节点重启
+- hosts: 
+  - flink
+  - independent_flink
+  roles:
+  - prepare/variables
+  - flink/restart

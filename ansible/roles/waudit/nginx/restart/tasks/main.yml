@@ -1,0 +1,31 @@
+- name: 停止 Nignx 服务
+  command: nginx -s stop
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+  ignore_errors: True
+
+- name: 启动 Nignx 服务
+  command: nginx
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+  
+- name: 校验 nginx 进程信息
+  shell: ps -ef | grep nginx | grep -v grep |wc -l
+  register: check_value
+  failed_when: check_value.stdout|int < 12
+
+- name: 校验 Nginx 运行状态
+  uri:
+    url: "http://www.nginx.waudit.config.cn:8080/CloudWaudit_PolicyFiles?agentconf=grpc2kafka"
+    method: PUT
+    body: "{{ test_mydb_url }}"
+    return_content: yes
+  register: this
+  until: this.status == 200
+  retries: 5 # 重试次数
+  delay: 5 # Every 5 seconds
+  failed_when: "'op_log_topic,session_log_topic,treasury_topic' not in this.content"

@@ -1,0 +1,5 @@
+backend_local: /opt/backend_local  #后端安装包存放路径
+# 后端ENV配置(Group)
+backend_env: PRODUCT
+# 后端PRODUCT配置（NAMESPACE）
+backend_product: A4

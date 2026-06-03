@@ -1,0 +1,220 @@
+#!/bin/bash
+# if not install mysql and mysql_dump, please run under cmd
+# ln -s /root/install/bin/mysql8/mysql /usr/local/bin/mysql
+# ln -s /root/install/bin/mysql8/mysqldump /usr/local/bin/mysqldump
+# backup database
+# ln -s /root/install/manual/prepare/mysql_dump /usr/local/bin/mysql_dump
+
+# crontab -e
+# SHELL=/bin/bash
+# PATH=/sbin:/bin:/usr/sbin:/usr/bin
+# MAILTO=root
+
+# For details see man 4 crontabs
+
+# Example of job definition:
+# .---------------- minute (0 - 59)
+# |  .------------- hour (0 - 23)
+# |  |  .---------- day of month (1 - 31)
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * user-name  command to be executed
+# 50 23 *  *  * mysql_dump -h 172.16.3.29 -e /var/mysql/data/172.16.3.29
+
+MYSQL_HOST="localhost"
+
+MYSQL_PORT=3306
+
+USERNAME="root" 
+
+PASSWORD="123456"
+
+DIR=/var/mysql/dump
+
+TIME=`date +%y-%m-%d`
+
+DIR_REAL=$DIR/${TIME}
+
+DIR_SOURCE=
+
+OPT=1
+
+OPTION=export
+
+# Usage
+fun_print_usage() {
+	echo "Usage: mysql_export.sh [--help]"
+	echo "		[-h MYSQL_HOST]	        OR [--host=MYSQL_HOST]"
+	echo "		[-P MYSQL_PORT]	        OR [--port=MYSQL_PORT]"
+	echo "		[-u MYSQL_USER]	        OR [--username=MYSQL_USER]"
+	echo "		[-p MYSQL_PASSWORD]	OR [--password=MYSQL_PASSWORD]"
+	echo "		[-d MYSQL_DATA_DIR]	OR [--dir=MYSQL_DATA_DIR]"
+  echo "		[-i FILE OR DIR]	OR [--import=FILE OR DIR]"
+  echo "		[-e DIR]	        OR [--export=DIR]"
+}
+
+# Verify arguments
+if [ $# -le 0 ]; then
+  fun_print_usage
+  exit 1
+fi
+
+# 参数截取
+fun_shift() {
+  # 遍历参数
+  while [ $# != 0 ]; do
+    if [[ $1 == "-h" ]]; then
+      shift
+      if [ ! -z $1 ]; then
+        MYSQL_HOST=$1
+      fi
+    elif [[ $1 == "-P" ]]; then
+      shift
+      if [ ! -z $1 ]; then
+        MYSQL_PORT=$1
+      fi
+    elif [[ $1 == "-u" ]]; then
+      shift
+      if [ ! -z $1 ]; then
+        MYSQL_USER=$1
+      fi
+    elif [[ $1 == "-p" ]]; then
+      shift
+      if [ ! -z $1 ]; then
+        MYSQL_PASSWORD=$1
+      fi
+    elif [[ $1 == "-e" ]]; then
+      shift
+      if [ ! -z $1 ]; then
+        OPT=1
+        DIR=$1
+        DIR_REAL=$DIR/${TIME}
+        OPTION=export
+      fi
+    elif [[ $1 == "-i" ]]; then
+      shift
+      if [ ! -z $1 ]; then
+        OPT=10
+        DIR=''
+        DIR_REAL=''
+        DIR_SOURCE=$1
+        OPTION=import
+      fi
+    elif [[ $1 == --host=* ]]; then
+      if [ ! -z $1 ]; then
+        MYSQL_HOST=${1#*=}
+      fi
+    elif [[ $1 == --port=* ]]; then
+      if [ ! -z $1 ]; then
+        MYSQL_PORT=${1#*=}
+      fi
+    elif [[ $1 == --username=* ]]; then
+      if [ ! -z $1 ]; then
+        MYSQL_USER=${1#*=}
+      fi
+    elif [[ $1 == --password=* ]]; then
+      if [ ! -z $1 ]; then
+        MYSQL_PASSWORD=${1#*=}
+      fi
+    elif [[ $1 == --help ]]; then
+      fun_print_usage
+      exit 1
+    fi
+    shift
+  done
+  if [[ $DIR_SOURCE != "" ]]; then
+    if [ -f $DIR_SOURCE ]; then
+        OPT=11
+    elif [ -d $DIR_SOURCE ]; then
+        OPT=12
+    fi
+  fi
+}
+
+fun_print_split() {
+  echo "----------------------------------------${1}----------------------------------------"
+}
+
+# 输出变量
+fun_print_var() {
+  fun_print_split
+  printf "\033[33m%-20s%s\033[0m\n" MYSQL_HOST $MYSQL_HOST
+  printf "\033[33m%-20s%s\033[0m\n" MYSQL_PORT $MYSQL_PORT
+  printf "\033[33m%-20s%s\033[0m\n" USERNAME $USERNAME
+  printf "\033[33m%-20s%s\033[0m\n" PASSWORD $PASSWORD
+  printf "\033[33m%-20s%s\033[0m\n" DIR $DIR_REAL
+  printf "\033[33m%-20s%s\033[0m\n" OPTIONS $OPTION
+}
+
+fun_export_database() {
+    # 数据库连接参数
+    db_ln_args="-h${MYSQL_HOST} -P${MYSQL_PORT} -u${USERNAME} -p${PASSWORD}"
+    # 可操作的数据库
+    databases=`mysql $db_ln_args -e "show databases"|grep -Ev "Database|information_schema|mysql|sys|performance_schema" | xargs echo`
+    # 创建转储目录
+    mkdir -p ${DIR_REAL}
+    for database in ${databases}
+    do
+        ((n++))
+        db_name=${DIR_REAL}/${database}.sql
+        # 每一个数据库转储一份文件
+        mysqldump $db_ln_args -B ${database} > ${db_name}
+        size=`du -h ${db_name}`
+        printf "\033[1m%-8s%-8s%-16s\033[\0m\n" $OPTION ${size}
+    done
+    db_name=${DIR_REAL}/all-databases.sql
+    # 所有数据库结构转储一份文件
+    mysqldump $db_ln_args --add-drop-table --single-transaction --default-character-set=utf8 -d -B ${databases} > ${db_name}
+    size=`du -h ${db_name}`
+    ((n++))
+    printf "\033[1m%-8s%-8s%-16s\033[\0m\n" $OPTION ${size}
+    # ----------------------------------------------------------------
+    table_name=${DIR_REAL}/all-tables.sql
+    # 所有数据转储一份文件
+    mysqldump $db_ln_args --single-transaction --default-character-set=utf8 -t -B ${databases} > ${table_name}
+    size=`du -h ${table_name}`
+    ((n++))
+    printf "\033[1m%-8s%-8s%-16s\033[\0m\n" $OPTION ${size}
+    fun_print_split ${OPTION}
+    printf "\033[33m%-8s%-8s%-16s\033[\0m\n" FINISH `du -h ${DIR_REAL}`
+}
+
+fun_import_database() {
+    ((n++))
+    if [ -f "$1" ]; then
+        mysql -P${MYSQL_PORT} -u${USERNAME} -p${PASSWORD} -h${MYSQL_HOST} -e "source $1"
+        size=`du -h $1`
+        printf "\033[1m%-8s%-8s%-16s\033[\0m\n" $OPTION $size
+    else
+        printf "\033[31m%-8s%-8s%-16s\033[\0m\n" $OPTION 0 $1
+    fi
+}
+
+fun_option() {
+  fun_print_split ${OPTION}
+  printf "\033[1m%-8s%-8s%-16s\033[\0m\n" OPT SIZE FILE
+  if [ $OPT -eq 1 ]; then
+      fun_export_database
+  elif [ $OPT -eq 11 ]; then
+      fun_import_database $DIR_SOURCE
+      fun_print_split ${OPTION}
+      printf "\033[33m%-8s%-8s%-16s\033[\0m\n" FINISH `du -h ${DIR_SOURCE}`
+  elif [ $OPT -eq 12 ]; then
+      for i in `ls $DIR_SOURCE`; do
+          fun_import_database $DIR_SOURCE/$i
+      done
+      fun_print_split ${OPTION}
+      printf "\033[33m%-8s%-8s%-16s\033[\0m\n" FINISH `du -h ${DIR_SOURCE}`
+  else
+      fun_print_split ${OPTION}
+      printf "\033[31m%-8s%-8s%-16s\033[\0m\n" ERROR 0 ${DIR_SOURCE}
+  fi
+}
+
+# 参数截取
+fun_shift $*
+# 输出变量
+fun_print_var
+# 导入/导出
+fun_option

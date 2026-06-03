@@ -1,0 +1,6 @@
+- hosts: 
+  - minio
+  roles:
+  #- prepare/variables
+  #- prepare/base
+  - minio

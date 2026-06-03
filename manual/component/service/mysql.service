@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# 使用 systemd 管理 MySQL，便于被其它服务声明依赖（After/Requires）
+cat > "$SERVICE_FILE" <<-EOF
+[Unit]
+Description=MySQL Service
+After=network.target
+
+[Service]
+# 直接复用 /etc/init.d/mysql 的启动逻辑，避免 Type/PIDFile 不匹配导致 systemd 启动超时
+# 这也与 `service mysql start` 行为保持一致。
+Type=oneshot
+RemainAfterExit=yes
+
+ExecStart=/bin/bash -lc 'if [ -x /etc/init.d/mysql ]; then if /etc/init.d/mysql status >/dev/null 2>&1 || pgrep -x mysqld >/dev/null 2>&1 || pgrep -x mysqld_safe >/dev/null 2>&1; then echo "MySQL already running, skip start"; exit 0; fi; /etc/init.d/mysql start; else echo "/etc/init.d/mysql not found"; exit 1; fi'
+ExecStop=/bin/bash -lc '[ -x /etc/init.d/mysql ] && /etc/init.d/mysql stop || true'
+
+TimeoutStartSec=120
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target
+EOF
+

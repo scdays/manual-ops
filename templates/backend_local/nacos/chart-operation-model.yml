@@ -1,0 +1,148 @@
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 3000
+        readTimeout: 300000
+ribbon: 
+  MaxAutoRetries: 0
+  MaxAutoRetriesNextServer: 0
+management:
+  endpoints:
+    enabled-by-default: false
+spring:
+  autoconfigure:
+    exclude: 
+    - com.botany.spore.core.config.Swagger2Config
+    - com.botany.spore.core.config.DruidStatViewConfig
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  cloud:
+    inetutils:
+      preferred-networks: {{ PREFERRED_NETWORKS }}
+      ignored-interfaces: {{ IGORED_INTERFACES }}
+  redis:
+    database: {{ REDIS_DB_ASSET }}
+    host: {{ REDIS_HOST }}
+    port: {{ REDIS_PORT }}
+    password: {{ REDIS_PASSWORD }}
+    enable: true
+  es:
+    clusterName: {{ ES_CLUSTER_NAME }}
+    clusterHosts: {{ ES_HOST }}
+    port: {{ ES_HTTP_PORT }}
+    indexRange: {{ ES_INDEX_RANGE }}
+    enable: true
+    keyFilter: A_logtype,assetCity,assetGroupId.keyword,vulnType.keyword,status.keyword
+  datasource:
+    dynamic:
+      druid: 
+        initial-size: 3
+        max-active: 5
+        min-idle: 1
+        max-wait: 60000
+        validation-query: SELECT 'x'
+        time-between-eviction-runs-millis: 60000
+        min-evictable-idle-time-millis: 300000
+        test-while-idle: true
+        test-on-borrow: true
+        test-on-return: true
+        pool-prepared-statements: true
+        max-pool-prepared-statement-per-connection-size: 50
+        filters: stat,wall,slf4j 
+        wall:
+          noneBaseStatementAllow: true
+          strictSyntaxCheck: false
+          functionCheck: false
+          dir: META-INF/druid/wall/mysql
+        stat:
+          merge-sql: false
+          log-slow-sql: true
+          slow-sql-millis: 10000
+        slf4j:
+          statementExecutableSqlLogEnable: true
+        stat-view-servlet:
+          enabled: false
+          url-pattern: '/*'
+        web-stat-filter:
+          enabled: true
+      primary: master
+      strict: false
+      datasource:
+        master:
+          url: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/chart_operation_model?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          username: {{ MYSQL_MASTER_USERNAME }}
+          password: {{ MYSQL_MASTER_PASSWORD }}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+        slave_1:
+          url: jdbc:mysql://{{ MYSQL_SLAVE_HOST }}:{{ MYSQL_SLAVE_PORT }}/chart_operation_model?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          username: {{ MYSQL_SLAVE_USERNAME }}
+          password: {{ MYSQL_SLAVE_PASSWORD }}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          druid:
+            validation-query: SELECT 'x' 
+            wall:
+              dir: META-INF/druid/wall/mysql
+mybatis-plus:
+  mapperLocations: classpath*:com/mvtech/security/common/chart/infrastructure/dao/mapper/*.xml
+  configuration:
+    mapUnderscoreToCamelCase: true
+  global-config:
+    db-config:
+      select-strategy: not_empty
+common:
+  page:
+    current: pageNo
+    size: pageSize
+    total: totalCount
+    records: data
+    pages: totalPage
+  data:
+    type: mysql
+    dir: db/${common.data.type}
+    init:
+      enable: false
+      files: init-data.xlsx
+  crypto:
+    type: {{ CRYPTO_AES }}
+    key: {{ CRYPTO_KEY }}
+  druid:
+    username: {{ DRUID_USERNAME }}
+    password: {{ DRUID_PASSWORD }}
+  token.duration: 5
+  system-log:
+    persistence: 0
+    forward-url: http://127.0.0.1:8080/log/add
+  ftp:
+    type: SFTP
+    host: {{ SFTP_HOST }}
+    port: {{ SFTP_PORT }}
+    user: {{ SFTP_USERNAME }}
+    password: {{ SFTP_PASSWORD }}
+    dir: {{ UPLOAD_DIR_ASSET }}
+logging:
+  level:
+    com.mvtech.security.commom.attribute: {{ LOG_LEVEL }}
+resourcegroup:
+  candelete:
+    check:
+      url: {{ RESOURCEGROUP_CANDELETE_CHECK_URL }}
+data:
+  collections: assetInfoDb,assetFingerDb,assetDiscovery,assetFingerDatabase,assetRiskDb,threatModelDb,emerDb,safetyLevelDb,testdb,cloverDb,assetBraceDb,chartOperationModelDb,scam_yz,vulnVerificationVpt
+  enable: true
+assetInfoDb: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/asset_atom?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true,{{ MYSQL_MASTER_USERNAME }},{{ MYSQL_MASTER_PASSWORD }},com.mysql.cj.jdbc.Driver
+assetFingerDb: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/asset_brain?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true,{{ MYSQL_MASTER_USERNAME }},{{ MYSQL_MASTER_PASSWORD }},com.mysql.cj.jdbc.Driver
+assetDiscovery: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/asset_discovery?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true,{{ MYSQL_MASTER_USERNAME }},{{ MYSQL_MASTER_PASSWORD }},com.mysql.cj.jdbc.Driver
+assetFingerDatabase: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/asset_fingerprint_database?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true,{{ MYSQL_MASTER_USERNAME }},{{ MYSQL_MASTER_PASSWORD }},com.mysql.cj.jdbc.Driver
+assetRiskDb: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/asset_warn?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true,{{ MYSQL_MASTER_USERNAME }},{{ MYSQL_MASTER_PASSWORD }},com.mysql.cj.jdbc.Driver
+threatModelDb: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/threat_model?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true,{{ MYSQL_MASTER_USERNAME }},{{ MYSQL_MASTER_PASSWORD }},com.mysql.cj.jdbc.Driver
+emerDb: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/emer_model?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true,{{ MYSQL_MASTER_USERNAME }},{{ MYSQL_MASTER_PASSWORD }},com.mysql.cj.jdbc.Driver
+safetyLevelDb: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/safety_level?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true,{{ MYSQL_MASTER_USERNAME }},{{ MYSQL_MASTER_PASSWORD }},com.mysql.cj.jdbc.Driver
+testdb: jdbc:oracle:thin:@172.16.3.73:1521:testdb,test3,Ab{{ MYSQL_MASTER_PASSWORD }},oracle.jdbc.driver.OracleDriver
+cloverDb: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/clover?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true,{{ MYSQL_MASTER_USERNAME }},{{ MYSQL_MASTER_PASSWORD }},com.mysql.cj.jdbc.Driver
+assetBraceDb: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/asset_brace?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true,{{ MYSQL_MASTER_USERNAME }},{{ MYSQL_MASTER_PASSWORD }},com.mysql.cj.jdbc.Driver
+chartOperationModelDb: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/chart_operation_model?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true,{{ MYSQL_MASTER_USERNAME }},{{ MYSQL_MASTER_PASSWORD }},com.mysql.cj.jdbc.Driver
+vulnVerificationVpt: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/vuln_verification_vpt?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true,{{ MYSQL_MASTER_USERNAME }},{{ MYSQL_MASTER_PASSWORD }},com.mysql.cj.jdbc.Driver
+scam_yz: jdbc:postgresql://172.16.4.66:5432/scam_yz,puser,Ab{{ MYSQL_MASTER_PASSWORD }},org.postgresql.Driver
+

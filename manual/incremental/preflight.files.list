@@ -1,0 +1,19 @@
+# preflight 独立增量包清单（build-preflight-bundle.sh）
+# 全量 incremental-manual-update.tgz 由 build-bundle.sh 自动合并本文件，勿在 files.list 重复罗列
+# 服务器应用：解压后执行 apply-update.sh
+
+manual/preflight.sh
+manual/preflight/ui.sh
+manual/preflight/env-quick.sh
+manual/preflight/env-check.sh
+manual/preflight/pipeline-deploy.sh
+manual/preflight/pipeline-verify.sh
+manual/preflight/inspect.sh
+manual/preflight/advanced.sh
+manual/preflight/cluster-lib.sh
+manual/preflight/cluster-menu.sh
+manual/preflight/CHECKLIST.md
+
+# 验收 / 巡检依赖
+manual/lib/lite.sh
+manual/lib/daemon-ui.sh

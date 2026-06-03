@@ -1,0 +1,29 @@
+#!/bin/bash
+
+if [ ${#CLUSTER_ARRAY_NACOS[@]} -le 1 ]; then
+    EXEC_ARG="-m standalone"
+fi
+# 设置启动脚本
+cat > $SERVICE_FILE <<-EOF
+[Unit]
+Description=nacos
+Documentation=https://nacos.io/zh-cn/docs/what-is-nacos.html
+Wants=network-online.target
+After=network-online.target mysql.service
+Requires=mysql.service
+
+[Service]
+Type=forking
+User=$USER_NAME
+Group=$GROUP_NAME
+Environment=JAVA_HOME=/usr/java/default
+# 等待 MySQL 可连接后再启动 Nacos（解决随机启动失败）
+ExecStartPre=/bin/bash ${CONTROL_MANUAL_DIR}/component/wait-mysql.sh
+ExecStart=$LIB_DIR_MAIN/bin/startup.sh $EXEC_ARG
+ExecStop=$LIB_DIR_MAIN/bin/shutdown.sh
+# ExecReload
+# ExecRestart
+ 
+[Install]
+WantedBy=multi-user.target
+EOF

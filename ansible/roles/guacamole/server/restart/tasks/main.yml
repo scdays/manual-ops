@@ -1,0 +1,24 @@
+- name: 停止guacamoleServer服务
+  command: pkill guacd
+  args:
+    chdir: "{{ guacamole_server_path }}/guacamoleServer/sbin"
+  ignore_errors: True
+
+- name: 启动 guacamole-server 服务
+  command: ./guacd -b {{ hostvars[inventory_hostname].ansible_host }} -p /home/wauditer/guacd.pid -L debug
+  args:
+    chdir: "{{ guacamole_server_path }}/guacamoleServer/sbin"
+  become: true
+  become_method: su
+  become_user: wauditer
+
+- name: 检测 guacamole-server 进程状态
+  shell: ps -ef | grep guacd | grep -v grep |wc -l
+  register: check_value
+  failed_when: check_value.stdout|int == 0
+
+- name: 检测 guacamole-server 端口4822状态
+  wait_for:
+    host: "{{ current_host_ip }}"
+    port: 4822
+    timeout: 10

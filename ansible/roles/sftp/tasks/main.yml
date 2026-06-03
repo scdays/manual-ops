@@ -1,0 +1,82 @@
+- name: 创建SFTP服务用户组
+  group:
+    name: "sftp"
+
+- name: 创建 sftp 上传文件的根目录
+  file: 
+    path: "{{ upload_dir }}"
+    state: directory
+    mode: 0754
+    owner: root
+    group: sftp
+
+- name: 创建SFTP服务 {{ sftp_username }} 用户
+  user:
+    name: "{{ sftp_username }}"
+    home: "{{ upload_dir }}"
+    shell: /bin/false
+    group: sftp
+    password: "{{ sftp_password | password_hash('sha512') }}"
+
+- name: 创建 sftp 上传文件的目录
+  file: 
+    path: "{{ upload_dir }}/upload"
+    state: directory
+    mode: 0777
+    owner: "{{ sftp_username }}"
+    group: sftp
+    recurse: yes
+
+- name: 创建 sftp 审计补全策略文件的目录
+  file: 
+    path: "{{ upload_dir }}/auditJob"
+    state: directory
+    mode: 0777
+    owner: "{{ sftp_username }}"
+    group: sftp
+    recurse: yes
+
+- name: 创建 sftp 插件文件的目录
+  file: 
+    path: "{{ upload_dir }}/plugins"
+    state: directory
+    mode: 0777
+    owner: "{{ sftp_username }}"
+    group: sftp
+    recurse: yes
+
+- name: 创建 sftp 上传logo的目录
+  file: 
+    path: "{{ upload_dir }}/global"
+    state: directory
+    mode: 0777
+    owner: "{{ sftp_username }}"
+    group: sftp
+    recurse: yes
+
+- name: 修改 sshd_config 配置文件，注释已有配置
+  replace: 
+    dest: /etc/ssh/sshd_config 
+    regexp: "^{{ item.commentstr }}"
+    replace: "#{{ item.commentstr }}"
+    backup: yes
+  with_items:
+    - {commentstr: "Subsystem"}
+    - {commentstr: "Match"}
+    - {commentstr: "ChrootDirectory"}
+    - {commentstr: "ForceCommand"}
+    - {commentstr: "AllowTcpForwarding"}
+    - {commentstr: "X11Forwarding"}
+
+- name: 修改 sshd_config 配置文件
+  blockinfile:
+    path: /etc/ssh/sshd_config
+    block: "Subsystem sftp internal-sftp\nMatch Group sftp\nChrootDirectory {{ upload_dir }}\nForceCommand internal-sftp\nAllowTcpForwarding no\nX11Forwarding no\n"
+    marker: "#{mark} tong sftp config"
+    backup: yes
+
+- name: 启动/重启 SSH&SFTP
+  systemd:
+    name: sshd
+    state: restarted
+    enabled: yes

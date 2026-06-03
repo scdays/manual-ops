@@ -1,0 +1,27 @@
+# ztg_server 节点卸载安装
+- hosts: 
+  - ztg_server
+  vars_prompt:
+    name: "reset_confirmation"
+    prompt: "确认要重置安装节点吗? 输入“yes”确认重置。"
+    default: "no"
+    private: no
+  pre_tasks:
+    - name: 重置确认
+      fail:
+        msg: "重置确认失败，取消重置节点操作。"
+      when: reset_confirmation != "yes"
+  roles:
+  - prepare/variables
+  - reset
+
+# ztg_server
+- hosts:
+  - ztg_server
+  roles:
+  - prepare/variables
+  - redis/reset
+  - keepalived/reset
+  - haproxy/reset
+  - ztgserver/reset
+

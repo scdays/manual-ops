@@ -1,0 +1,7 @@
+# postgre 节点重启
+- hosts: 
+  - postgre
+  roles:
+  - prepare/variables
+  - reset
+  - postgre/restart

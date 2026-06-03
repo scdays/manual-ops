@@ -1,0 +1,9 @@
+ztgServer_xml_policyFrom: restful  # 授权获取方式:redis作为数据源非实时和restful(实时接口）
+ztgServer_xml_recordFile: Dual  #转录协议日志配置：empty-不录 up-上行 down-下行 Dual-转录
+ztgServer_xml_AccessMode: 1  #协议代填开启：1-是；2-否
+ztgServer_xml_Policy: 3   #金库策略类型配置：3-省端金库 4-前置金库
+
+#keepalived虚拟IP地址
+ztgserver_virtual_ipaddress: 172.16.2.11
+
+ztg_path: /opt  #安装路径

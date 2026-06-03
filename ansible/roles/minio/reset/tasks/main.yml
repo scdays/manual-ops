@@ -1,0 +1,13 @@
+- name: 检测 MINIO 是否运行
+  shell: ps -ef|grep minio|grep -v grep|awk '{print $2}'
+  register: minio_ps
+
+- name: 停止 MINIO 进程
+  shell: "kill {{ item }}"
+  with_items: "{{ minio_ps.stdout_lines }}"
+  when: minio_ps.stdout_lines | list | length > 0
+
+- name: 删除 MINIO 目录
+  file: 
+    name: /opt/minio
+    state: absent

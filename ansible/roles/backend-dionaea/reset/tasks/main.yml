@@ -1,0 +1,35 @@
+- name: 查询历史运行进程
+  shell: "ps -ef | grep -v grep | grep -w {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar | awk '{print $2}'"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item'
+  - jar_type==item 
+  register: running_processes
+  ignore_errors: True
+
+- name: 发送停止运行命令
+  shell: "kill {{ item }}"
+  with_items: "{{ running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list }}"
+  ignore_errors: True
+
+- name: 等待30秒进程停止
+  wait_for:
+    path: "/proc/{{ item }}/status"
+    state: absent
+    timeout: 30
+  with_items: "{{ running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list }}"
+  register: killed_processes
+  when: running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list | length > 0
+  ignore_errors: True
+  
+- name: 强制杀死未停止程序进程
+  shell: "kill -9 {{ item }}"
+  with_items: "{{ killed_processes.results | selectattr('failed', 'equalto', true) | map(attribute='item') | list }}"
+  when: killed_processes.results | selectattr('failed', 'equalto', true) | map(attribute='item') | list | length > 0
+  ignore_errors: True
+  
+- name: 删除后端目录{{ backend_remote }}/{{ jar_type | regex_replace('backend-', '') }}
+  file: 
+    name: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}"
+    state: absent
+  with_items: "{{ jar_type }}"

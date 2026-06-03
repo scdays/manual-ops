@@ -1,0 +1,31 @@
+KEY:
+    NORMAL: infosec.wauditer.keygen
+    SECOND: Test.wauditer.keygen
+
+ELASTICDB:
+    USER: wauditer
+    PASSWD: GglreeA4hY/8o9Ma/gnzcQ==
+
+REDISDB:
+    USER: wauditer
+    PASSWD: tNti4EVDeq6tc4IgrfT9Uw==
+
+TADDB:
+    USER: wauditor
+    PASSWD: yXUFBG9ez/beuXT8bJERTw==
+
+MONGODB:
+    USER: auditor
+    PASSWD:ozllvzxSbCG2ukazA+hb9A==
+
+aesKey:
+    USER: unuse
+    PASSWD: pGyTCqcO/c09oqtvbAmICw==
+
+SafeProxy:
+    USER: root
+    PASSWD: pGyTCqcO/c09oqtvbAmICw==
+
+DBGATE:
+    USER: wauditor
+    PASSWD: svGz8p4HR/qU6hTY1E5jIg==

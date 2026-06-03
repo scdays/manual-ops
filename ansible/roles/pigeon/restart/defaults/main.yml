@@ -1,0 +1,6 @@
+pigeon_password: "pigeon"
+pigeon_path: "/opt"
+
+kafka_sms_topic: "smssend"
+kafka_sms_resend_topic: "smssenderror"
+kafka_sms_groupid: "msg_sender"

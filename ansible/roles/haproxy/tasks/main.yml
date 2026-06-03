@@ -1,0 +1,35 @@
+- name: 优化 net.ipv4.ip_nonlocal_bind 系统内核
+  sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    reload: yes
+  with_items:
+    - { name: 'net.ipv4.ip_nonlocal_bind', value: 1 }
+  when: haproxy==1
+
+- name: 安装 haproxy 软件包
+  yum: 
+    name: 
+    - haproxy
+    state: present
+  when: haproxy==1
+
+- name: 下发 Haproxy.cfg 配置文件
+  template: 
+    src: haproxy4ztg.cfg.j2 
+    dest: /etc/haproxy/haproxy.cfg
+  when: haproxy==1 and haproxy_type=="ztg_server"
+  
+- name: 下发 Haproxy.cfg 配置文件
+  template: 
+    src: haproxy4guacamoleclient.cfg.j2 
+    dest: /etc/haproxy/haproxy.cfg
+  when: haproxy==1 and haproxy_type=="guacamole_client"
+
+- name: 启动 haproxy 服务并设置为开机启动
+  systemd:
+    name: haproxy
+    state: started
+    enabled: yes
+  when: haproxy==1

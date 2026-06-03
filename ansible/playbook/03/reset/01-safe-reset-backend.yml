@@ -1,0 +1,41 @@
+- hosts: 
+  - backend-vuln-model
+  gather_facts: no
+  tags: backend-vuln-model
+  vars:
+    - jar_type: backend-vuln-model
+  roles:
+  - backend-{{depart}}/reset
+- hosts: 
+  - backend-vuln-prioritization-tech
+  gather_facts: no
+  tags: backend-vuln-prioritization-tech
+  vars:
+    - jar_type: backend-vuln-prioritization-tech
+  roles:
+  - backend-{{depart}}/reset
+- hosts: 
+  - backend-vuln-verification-vpt
+  gather_facts: no
+  tags: backend-vuln-verification-vpt
+  vars:
+    - jar_type: backend-vuln-verification-vpt
+  roles:
+  - backend-{{depart}}/reset
+- hosts: 
+  - backend-interface-model
+  gather_facts: no
+  tags: backend-interface-model
+  vars:
+    - jar_type: backend-interface-model
+  roles:
+  - backend-{{depart}}/reset
+- hosts: 
+  - backend-vuln-task-center
+  gather_facts: no
+  tags: backend-vuln-task-center
+  vars:
+    - jar_type: backend-vuln-task-center
+  roles:
+  - backend-{{depart}}/reset
+

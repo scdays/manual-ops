@@ -1,0 +1,66 @@
+- name: 校验 posrgre 服务地址{{ current_host_ip }}端口{{ postgresql_port }}状态
+  wait_for:
+    host: "{{ postgresql_host }}"
+    port: "{{ postgresql_port }}"
+    timeout: 10 # 超时设置
+
+- name: 复制审计初始化数据文件到/tmp
+  copy: 
+    src: "{{ item.name }}"
+    dest: /tmp 
+    force: yes
+  with_items:
+    - {name: "artemis_flink_job.sql"}
+    - {name: "dataset.sql"}
+    - {name: "hera_journal.sql"}
+    - {name: "schema.sql"}
+
+- name: 初始化并复制 datasource 数据源sql
+  template:
+    src: "{{ item }}.j2"
+    dest: "/tmp/{{ item }}"
+  with_items:
+    - datasource.sql
+
+- name: 导入 postgre 初始化数据
+  postgresql_db:
+    login_host: "{{ postgresql_host }}"
+    login_user: "{{ postgresql_user }}"
+    login_password: "{{ postgresql_password }}"
+    login_port: "{{ postgresql_port }}"
+    name: "{{ postgresql_dbname }}"
+    target: "{{ item.name }}"
+    state: restore
+  with_items:
+    - {name: "/tmp/artemis_flink_job.sql"}
+    - {name: "/tmp/dataset.sql"}
+    - {name: "/tmp/datasource.sql"}
+    - {name: "/tmp/hera_journal.sql"}
+    - {name: "/tmp/schema.sql"}
+
+- name: 清理安装过程临时文件
+  file:
+    path: "{{ item.name }}"
+    state: absent
+  with_items:
+    - {name: "/tmp/artemis_flink_job.sql"}
+    - {name: "/tmp/dataset.sql"}
+    - {name: "/tmp/datasource.sql"}
+    - {name: "/tmp/hera_journal.sql"}
+    - {name: "/tmp/schema.sql"}
+
+- name: 补全策略同步-主帐号同步 （涉及 sponde 模块）
+  uri:
+    url: "http://{{ hostvars[groups['backend-artemis'][0]]['ansible_host'] }}:{{ artemis_port }}/initRedisPolicy/init/1"
+    method: GET
+
+- name: 补全策略同步-资源同步 （涉及 kayle 模块 单独部署智能审计时不能用）
+  uri:
+    url: "http://{{ hostvars[groups['backend-artemis'][0]]['ansible_host'] }}:{{ artemis_port }}/initRedisPolicy/init/2"
+    method: GET
+  when: pgtype=="4A"
+- name: 补全策略同步-从帐号同步 （涉及 kayle 模块 单独部署智能审计时不能用）
+  uri:
+    url: "http://{{ hostvars[groups['backend-artemis'][0]]['ansible_host'] }}:{{ artemis_port }}/initRedisPolicy/init/3"
+    method: GET
+  when: pgtype=="4A"

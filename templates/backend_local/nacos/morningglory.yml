@@ -1,0 +1,68 @@
+spring:
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  cloud:
+    inetutils:
+      preferred-networks: {{ PREFERRED_NETWORKS }}
+      ignored-interfaces: {{ IGORED_INTERFACES }}
+    gateway:
+      routes:
+        - id: emer-model-task
+          uri: lb://emer-model
+          order: 0
+          predicates:
+            - Path=/dispose_device/task/**
+        - id: emer-model-information
+          uri: lb://emer-model
+          order: 3
+          predicates:
+            - Path=/dispose_device/information/**
+        - id: clover-auth
+          uri: lb://clover
+          order: 1
+          predicates:
+            - Path=/dispose_device/auth/**
+        - id: inbox-model-websocket
+          uri: lb:ws://inbox-model
+          order: 2
+          predicates:
+            - Path=/websocket/server/**
+  redis:
+    database: {{ REDIS_DB_PUBLIC }}
+    host: {{ REDIS_HOST }}
+    port: {{ REDIS_PORT }}
+    password: {{ REDIS_ENCODE_PASSWORD }}
+logging:
+   level:
+      com:
+         botany: {{ LOG_LEVEL }}
+gateway:
+   all-filter:
+      enabled: true
+   filter:
+      white-list: /,/login,/**/login,/v2/api-docs,/auth/token,/v3/pub/4asso/sms/send,/websocket/server/**,/services/**,/v3/event/report/**,/taxus-platform/**,/event/form/getFieldByModelIndex,/v1/asset/item/term/retrieve/list,/v1/asset/item/data/retrieve/page,/asset/item/data/retrieve/page/asset/data,/v1/event/asset/item/retrieve/policy,/v3/pub/getRsaPubKey,/v3/pub/sec/loginVerifyCode,/v3/pub/getVerifyCode,/v3/sso/getToken,/v1/vuln/report/test/**
+   url-access-filter:
+      enabled: true
+   webservice-ip-filter:
+      allow-ips: 127.0.0.1,2.0.1.1,192.168.99.207,172.16.2.42,172.16.2.17,172.16.2.155,172.16.2.18
+   client-authentication:
+     headers: X-Subject-Token,X-Auth-Token
+   request-xss-filter:
+     enabled: false
+     white-list: /v1/definition/validate,/v1/definition/save/definition/*,/services/ISsoWebService,/hera-journal/save-flink-job/*,/hera-audit-point/save-flink-job/*,/artemis-gather-rule/*
+common:
+  crypto:
+    type: {{ CRYPTO_AES }}
+    key: {{ CRYPTO_KEY }}
+ribbon:
+   filter:
+      metadata:
+         enabled: false
+knife4j:
+  show-ui-envs: DEV
+gatewaylb:
+    only-fetch-nacos: true
+springfox:
+  documentation:
+    enabled: false

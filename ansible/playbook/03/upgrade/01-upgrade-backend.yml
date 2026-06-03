@@ -1,0 +1,36 @@
+- hosts: 
+  - backend-vuln-model
+  tags: backend-vuln-model
+  vars:
+    - jar_type: backend-vuln-model
+  roles:
+  - backend-{{depart}}/upgrade
+- hosts: 
+  - backend-vuln-prioritization-tech
+  tags: backend-vuln-prioritization-tech
+  vars:
+    - jar_type: backend-vuln-prioritization-tech
+  roles:
+  - backend-{{depart}}/upgrade
+- hosts: 
+  - backend-vuln-verification-vpt
+  tags: backend-vuln-verification-vpt
+  vars:
+    - jar_type: backend-vuln-verification-vpt
+  roles:
+  - backend-{{depart}}/upgrade
+- hosts: 
+  - backend-interface-model
+  tags: backend-interface-model
+  vars:
+    - jar_type: backend-interface-model
+  roles:
+  - backend-{{depart}}/upgrade
+- hosts: 
+  - backend-vuln-task-center
+  tags: backend-vuln-task-center
+  vars:
+    - jar_type: backend-vuln-task-center
+  roles:
+  - backend-{{depart}}/upgrade
+

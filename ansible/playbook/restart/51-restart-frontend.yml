@@ -1,0 +1,5 @@
+# 重启前端微应用
+- hosts: 
+  - frontend
+  roles:
+  - nginx/restart

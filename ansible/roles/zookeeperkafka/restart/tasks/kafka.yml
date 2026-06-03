@@ -1,0 +1,22 @@
+# 重启kafka
+- name: 查杀 kafka进程
+  shell: kill -9 `ps -aux | grep kafka |grep -v grep| awk '{print $2}'`
+  ignore_errors: yes
+
+- name: 启动 kafka 服务
+  shell: 
+  args:
+    cmd: "nohup ./kafka-server-start.sh {{ kafka_dir }}/kafka/config/server.properties &"
+    chdir: "{{ kafka_dir }}/kafka/bin"
+
+- name: 校验 kafka 进程是否存在
+  shell: ps -ef | grep kafka | grep -v grep |wc -l
+  register: check_value
+  failed_when: check_value.stdout|int == 0
+  
+- name: 校验 kafka 服务地址{{ current_host_ip }}端口{{ kafka_port }}状态
+  wait_for:
+    host: "{{ current_host_ip }}"
+    port: "{{ kafka_port }}"
+    state: started
+    delay: 10

@@ -1,0 +1,83 @@
+- name: 安装 MySql 依赖包
+  yum:
+    name:
+      - python2-PyMySQL
+    state: present
+    enablerepo: base
+
+- name: 初始化 MySql 数据目录
+  shell: ./scripts/mysql_install_db --user'\='wauditer --datadir'\='/home/wauditer/mysql/data
+  args:
+    chdir: /home/wauditer/depends/server-mysql
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 启动 mysql
+  shell: ./start.sh
+  args:
+    chdir: /home/wauditer/depends/server-mysql/bin
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 暂停一段时间，确保服务启动
+  pause: seconds=20
+  
+- name: 修改 MySql root 密码
+  command: "./mysqladmin -u root password {{ mysql_root_password }}"
+  args:
+    chdir: /home/wauditer/depends/server-mysql/bin
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 创建 mysql auditdb业务库
+  command: "./mysqladmin -uroot -p{{ mysql_root_password }} create auditdb"
+  args:
+    chdir: /home/wauditer/depends/server-mysql/bin
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 复制 mysql 初始化数据文件到/tmp
+  copy: 
+    src: "{{ item.name }}"
+    dest: /tmp 
+    force: yes
+  with_items:
+    - {name: "create_db_user.sql"}
+    - {name: "init_auditdb.sql"}
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 导入 mysql 初始化数据
+  mysql_db:
+    login_host: "127.0.0.1"
+    login_user: "root"
+    login_password: "{{ mysql_root_password }}"
+    login_port: "3306"
+    name: "mysql"
+    target: "{{ item.name }}"
+    state: import
+  with_items:
+    - {name: "/tmp/create_db_user.sql"}
+    - {name: "/tmp/init_auditdb.sql"}
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 清理安装过程临时文件
+  file:
+    path: "{{ item.name }}"
+    state: absent
+  with_items:
+    - {name: "/tmp/create_db_user.sql"}
+    - {name: "/tmp/init_auditdb.sql"}

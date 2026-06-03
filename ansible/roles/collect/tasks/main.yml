@@ -1,0 +1,71 @@
+- name: 构建配置内容
+  template:
+    src: "{{ backend_local }}/auge-{{ collecttype }}-{{ collect_var['release_version'] }}.yml"
+    dest: "/tmp/auge-{{ collecttype }}-{{ collect_var['release_version'] }}.yml"
+
+- name: 查看配置内容
+  shell: |
+    cat /tmp/auge-{{ collecttype }}-{{ collect_var['release_version'] }}.yml
+    rm -rf /tmp/auge-{{ collecttype }}-{{ collect_var['release_version'] }}.yml
+  register: config_content
+
+- name: 向nacos写入配置
+  uri:
+    url: "http://{{ nacos_host }}:{{ nacos_port }}/nacos/v1/cs/configs"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      tenant: "{{ backend_product }}"
+      dataId: "auge-{{ collecttype }}"
+      group: "{{ backend_env }}"
+      type: yaml
+      content: "{{ config_content.stdout }}"
+
+- name: 下发服务包
+  copy:
+    src: "{{ backend_local }}/auge-{{ collect_var['release_version'] }}.tar.gz"
+    dest: "{{ backend_remote }}/"
+    remote_src: false
+
+- name: 解压 auge-{{ collect_var['release_version'] }}.tar.gz 安装包
+  unarchive:
+    src: "{{ backend_remote }}/auge-{{ collect_var['release_version'] }}.tar.gz"
+    dest: "{{ backend_remote }}/"
+    remote_src: yes
+
+- name: 查询历史运行进程
+  shell: "ps -ef | grep -v grep | grep auge-{{ collect_var['release_version'] }}.jar | awk '{print $2}'"
+  register: running_processes
+
+- name: 发送停止运行命令
+  shell: "kill {{ running_processes.stdout }}"
+  when: running_processes.stdout_lines | list | length > 0
+
+- name: 等待30秒进程停止
+  wait_for:
+    path: "/proc/{{ running_processes.stdout }}/status"
+    state: absent
+    timeout: 30
+  ignore_errors: yes
+  register: killed_processes
+  when: running_processes.stdout_lines | list | length > 0
+
+- name: 强制杀死未停止程序进程
+  shell: "kill -9 {{ running_processes.stdout }}"
+  ignore_errors: yes
+  when: running_processes.stdout_lines | list | length > 0
+
+- name: 启动程序
+  shell: "nohup java -jar {{ collect_var['jvm_arg'] }} -Dspring.application.product={{ backend_product }} -Dspring.application.name=auge-{{ collecttype }} -Dspring.application.env={{ backend_env }} -Dspring.application.nacos={{ nacos_host }}:{{ nacos_port }} auge-{{ collect_var['release_version'] }}.jar &"
+  args:
+    chdir: "{{ backend_remote }}/auge"
+  when:
+  - collect_var['jar_arg'] is undefined
+
+- name: 启动程序
+  shell: "nohup java -jar {{ collect_var['jvm_arg'] }} {{ collect_var['jar_arg'] }} -Dspring.application.product={{ backend_product }} -Dspring.application.name=auge-{{ collecttype }} -Dspring.application.env={{ backend_env }} -Dspring.application.nacos={{ nacos_host }}:{{ nacos_port }} auge-{{ collect_var['release_version'] }}.jar &"
+  args:
+    chdir: "{{ backend_remote }}/auge"
+  when:
+  - collect_var['jar_arg'] is defined
+    

@@ -1,0 +1,5 @@
+ID  标识        名称    类型
+00  ASSET       资产    JAVA
+01  VULN        漏洞    JAVA
+02  DISPOSAL    应急    JAVA
+03  FRONTEND    前端    HTTP

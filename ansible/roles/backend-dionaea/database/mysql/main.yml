@@ -1,0 +1,32 @@
+- block:
+   - name: 创建{{mysql_dbname}}数据库
+     mysql_db:
+       name: "{{mysql_dbname}}"
+       login_host: "{{mysql_host}}"
+       login_port: "{{mysql_port}}"
+       login_user: "{{mysql_user}}"
+       login_password: "{{mysql_password}}"
+       encoding: utf8
+       state: present
+       ignore_errors: True
+   - name: 创建临时目录/tmp/mysql/
+     shell: "mkdir -p /tmp/mysql/"
+   - name: 复制{{mysql_dbname}}.sql文件到远端服务器
+     copy:
+       force: yes
+       src: "{{ backend_local }}/mysql/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.sql"
+       dest: "/tmp/mysql/"
+     with_items: "{{ jar_type }}"
+     when:
+     - jar_type==item 
+   - name: 导入{{mysql_dbname}}.sql文件
+     mysql_db:
+       name: "{{mysql_dbname}}"
+       login_host: "{{mysql_host}}"
+       login_port: "{{mysql_port}}"
+       login_user: "{{mysql_user}}"
+       login_password: "{{mysql_password}}"
+       target: "/tmp/mysql/{{ backend_local }}/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.sql"
+       state: import
+   delegate_to: localhost
+   run_once: yes

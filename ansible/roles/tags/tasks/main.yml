@@ -1,0 +1,37 @@
+# 测试tags命令
+- name: 执行t1
+  shell: >
+    systemctl status redis | grep running || echo "not running"
+  register: redis_already_running
+  tags: t1
+
+- name: 执行t2
+  file: 
+    path: /test/dir2
+    state: touch
+  tags: t2
+
+- name: 执行t3
+  file: 
+    path: /test/dir3
+    state: touch
+  tags: t3
+
+- name: 执行t4
+  file: 
+    path: /test/dir4
+    state: touch
+  tags: 
+    - t4
+
+- name: 执行t5
+  file: 
+    path: /test/dir5
+    state: touch
+  tags: ['t5']
+    
+- name: 执行t6(always)
+  file: 
+    path: /test/dir6
+    state: touch
+  tags: t5,always

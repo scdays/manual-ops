@@ -1,0 +1,242 @@
+; 所有主机节点的信息
+;    第一个字段                  为节点 hostName，注意必须由小写字母、数字，“-”或“.”组成，并且必须以小写字母或数字开头和结尾
+;    第二个字段 ansible_host     为节点内网IP
+;    第三个字段 ansible_port     为节点 sshd 监听端口
+;    第四个字段 ansible_user     为节点远程登录用户名
+;    第五个字段 ansible_ssh_pass 为节点远程登录用户密码
+[all]
+node162	 ansible_host=10.187.172.162 ansible_port=22 ansible_user="root" ansible_ssh_pass="Welcome@2022Welcome@2022"
+node215	 ansible_host=10.187.180.215 ansible_port=22 ansible_user="root" ansible_ssh_pass="Welcome@2022Welcome@2022"
+node197	 ansible_host=10.187.180.197 ansible_port=22 ansible_user="root" ansible_ssh_pass="Welcome@2022Welcome@2022"
+node195	 ansible_host=10.187.180.195 ansible_port=22 ansible_user="root" ansible_ssh_pass="Fendz1979@!"
+node210	 ansible_host=10.187.180.210 ansible_port=22 ansible_user="root" ansible_ssh_pass="Fendz1979@!"
+node196	 ansible_host=10.187.180.196 ansible_port=22 ansible_user="root" ansible_ssh_pass="Fendz1979@!"
+node199	 ansible_host=10.187.180.199 ansible_port=22 ansible_user="root" ansible_ssh_pass="Welcome@2022Welcome@2022"
+node163	 ansible_host=10.187.172.163 ansible_port=22 ansible_user="root" ansible_ssh_pass="Welcome@2022Welcome@2022"
+node201	 ansible_host=10.187.180.201 ansible_port=22 ansible_user="root" ansible_ssh_pass="Welcome@2022Welcome@2022"
+node211	 ansible_host=10.187.180.211 ansible_port=22 ansible_user="root" ansible_ssh_pass="Welcome@2022Welcome@2022"
+
+; redis用途标识(scope): audit-审计服务使用 ztgserver-ztg堡垒机服务端组件使用 portal-4A服务使用，每种用途仅能存在1个。
+[redis]
+node195  scope=ztgserver
+node210  scope=audit
+node196  scope=portal
+node195  scope=vuln
+
+; minio单节点服务
+[minio]
+node195
+
+; sftp单节点服务
+[sftp]
+node195
+
+; 服务集群至少3个节点且数量为奇数
+[zookeeper_kafka]
+node195
+node210
+node196
+
+; nacos集群使用的mysql单节点
+[mysql4nacos]
+node195
+
+; nacos集群
+[nacos]
+node195
+node210
+node196
+
+; elasticsearch集群
+; nodetype为集群优化配置每种节点类型,Master类型应遵循n/2+1数量为最优，n为ES集群节点总数
+; 如果现场需要部署单节点的es服务  nodetype=1
+
+[elasticsearch]
+node195 nodetpye=1
+; node1 nodetpye=master
+; node1 nodetpye=client
+; node1 nodetpye=data
+
+; independent-elasticsearch集群（该集群默认是空，请在产品线指导下部署）
+; nodetype为集群优化配置每种节点类型,Master类型应遵循n/2+1数量为最优，n为ES集群节点总数
+[independent_elasticsearch]
+
+; flink集群
+; 需注意节点顺序：默认下列节点中第一个为主节点，其他为子节点
+; 初始化时需要在主节点下发配置文件,子节点不用配置
+[flink]
+; node156  flinktpye=master
+; node9  flinktpye=data
+
+; independent_flink集群（该集群默认是空，请在产品线指导下部署）
+[independent_flink]
+
+; posrgre服务(单节点)
+; 部署4A时 pgtype=4A  智能审计单独部署时 pgtype=audit 
+[postgre]
+;node156  pgtype=4A
+
+; 堡垒机审计服务
+[waudit_log]
+;node155
+
+; 短信转发服务(单节点)
+[waudit_sms]
+; node9
+
+[guacamole_server]
+;node154
+
+; guacamole_client服务
+; guacamole_server_host值为client对应Server服务器主机名
+; haproxy为集群状态时，有且仅有一个服务器部署haproxy服务;单节点服务时，不配置此属性。
+; 注意：部署zt_server的节点和部署guacamole_client的节点由于haproxy的配置文件冲突存在不允许重叠
+[guacamole_client]
+node155 guacamole_server_host=node154 haproxy=0
+; node1 guacamole_server_host=node8 haproxy=0
+; node1 guacamole_server_host=node8 haproxy=0
+
+; haproxy：标识需要部署haproxy组件，ztgServer均需部署默认为1即可。
+; keepalived_role: keepalived集群角色设置，有且只能有1个节点为MASTER，其他节点为BACKUP
+; keepalive_priority: keepalived集群存在节点故障时，切换为MASTER节点的优先级，MASTER为100，其他依次按照优先级预置递减即可。
+; keepalive_network_interface: 网卡配置信息，可通过ifconfig查看.不配置时系统自动寻找IPV4所在接口进行设置
+[ztg_server]
+;node156 haproxy=1 keepalived_role=MASTER keepalive_priority=100
+; node1 haproxy=1 keepalived_role=BACKUP keepalive_priority=98
+
+; 后端微服务节点配置 [backend-xxx]
+; "backend-"为固定值，"xxx"为服务名，将以该名创建数据库和nacos的dataId
+
+#arth part
+[backend-clover]
+node197
+
+[backend-mint]
+node197
+
+[backend-taxus-platform]
+node197
+
+[backend-morningglory]
+node197
+
+[backend-inbox-model]
+node197
+
+[backend-service-monitor]
+node197
+
+#asset part
+[backend-asset-warn]
+node215
+
+[backend-asset-atom]
+node215
+
+[backend-form-model]
+node215
+
+[backend-chart-operation-model]
+node215
+
+[backend-platform-model]
+node215
+
+[backend-asset-brace]
+node215
+
+[backend-search-model]
+node215
+
+[backend-threat-model]
+node215
+
+[backend-alarm-model]
+node215
+
+[backend-asset-view]
+node215
+
+[backend-asset-pool]
+node215
+
+[backend-webservice]
+node215
+
+#app part
+[backend-vuln-model]
+node199
+
+[backend-asset-brain]
+node199
+
+[backend-asset-detection]
+node199
+
+[backend-vuln-prioritization-tech]
+node199
+
+[backend-vuln-verification-vpt]
+node199
+
+[backend-emer-model]
+node199
+
+# gather part
+[backend-interface-model]
+node163
+node201
+node211
+
+[backend-vuln-task-center]
+node163
+node201
+node211
+
+[backend-dionaea-service]
+node163
+node201
+node211
+
+; 采集服务节点集群
+; collecttype支持 ftp jdbc syslog三种类型
+[collect]
+;node1 collecttype=ftp
+;node2 collecttype=jdbc
+;node3 collecttype=syslog
+
+; 网关负载均衡集群，仅当生产环境为nginx软负载时使用。 ！！！不能部署在安装nginx、myql的节点。
+; keepalived_role: keepalived集群角色设置，有且只能有1个节点为MASTER，其他节点为BACKUP
+; keepalive_priority: keepalived集群存在节点故障时，切换为MASTER节点的优先级，MASTER为100，其他依次按照优先级预置递减即可。
+; keepalive_network_interface: 网卡配置信息，可通过ifconfig查看.不配置时系统自动寻找IPV4所在接口进行设置
+[gateway-nginx-loadbalance]
+; node6 keepalived_role=MASTER keepalive_priority=100
+;node5 keepalived_role=BACKUP keepalive_priority=98
+
+; 前端负载均衡集群，仅当生产环境为nginx软负载时使用 ！！！不能部署在安装nginx、myql的节点。
+; keepalived_role: keepalived集群角色设置，有且只能有1个节点为MASTER，其他节点为BACKUP
+; keepalive_priority: keepalived集群存在节点故障时，切换为MASTER节点的优先级，MASTER为100，其他依次按照优先级预置递减即可。
+; keepalive_network_interface: 网卡配置信息，可通过ifconfig查看.不配置时系统自动寻找IPV4所在接口进行设置
+[frontend-nginx-loadbalance]
+; node6
+; node7 keepalived_role=BACKUP keepalive_priority=98
+
+; 资产前端微应用节点配置
+; 注意：前端工程包不能和waudit_sms\waudit_log等堡垒机组件部署在同一台服务器上
+[frontend]
+node162
+
+; 智能审计前端微应用
+[auditfrontend]
+; node4
+
+; 审计前端负载均衡集群，仅当生产环境为nginx软负载时使用 ！！！不能部署在安装nginx、myql的节点。
+; keepalived_role: keepalived集群角色设置，有且只能有1个节点为MASTER，其他节点为BACKUP
+; keepalive_priority: keepalived集群存在节点故障时，切换为MASTER节点的优先级，MASTER为100，其他依次按照优先级预置递减即可。
+; keepalive_network_interface: 网卡配置信息，可通过ifconfig查看.不配置时系统自动寻找IPV4所在接口进行设置
+[audit_frontend-nginx-loadbalance]
+; node1 keepalived_role=MASTER keepalive_priority=100
+
+; 新短信转发平台
+[pigeon_sms]
+; node6

@@ -1,0 +1,7 @@
+[Unit]
+Description=Java backend microservices (shared resource limit)
+Documentation=file://manual/backend/service/java-apps.slice
+
+[Slice]
+# 限制本 slice 内所有 java_app-*.service 合计 CPU，缓解多服务同时拉起时的 CPU 风暴
+CPUQuota=70%

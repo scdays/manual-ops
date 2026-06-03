@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="gb2312" ?>
+<!--GBK UTF-8-->
+<config>
+  <CharPortal port="3322" nThreads="3" nQueues="3">
+    <ticket dip="192.168.240.11" dport="22"/>
+    <recordFile type ="Dual1"/>
+    <policy type="3"/>
+    <accessMode type="3"/><!--0:accord to the ticket     1:login   2:nologini 3:login Account&pwd -->
+    <superUser user="nsmp_gansu" /><!--超级账号，不做授权判断-->
+  </CharPortal>
+  <Proxy port="3323" ticketPort="3344" nThreads="6" nQueues="3">
+    <policyFrom type="redis"/>
+    <recordFile type ="Dual1"/>
+    <policy type="3"/>
+    <accessMode type="2"/><!--0:accord to the ticket     1:login   2:nologini 3:login Account&pwd -->
+  </Proxy>
+  <ExInterFace>
+      <LoginUrl>{{gateway_host}}:{{gateway_port}}/kayle/command-channel/getAuthPolicy</LoginUrl>
+      <VifiUrl>{{gateway_host}}:{{gateway_port}}/kayle/command-channel/accountAuth</VifiUrl>
+      <ReslistUrl>{{gateway_host}}:{{gateway_port}}/kayle/command-channel/getResList</ReslistUrl>
+      <AuthUrl>{{gateway_host}}:{{gateway_port}}/elise/command-channel/getAuthStrategy</AuthUrl>
+      <TreasuryUrl>{{gateway_host}}:{{gateway_port}}/pantheon/pantheonThird/</TreasuryUrl>
+      <JumpUrl>{{gateway_host}}:{{gateway_port}}/elise/command-channel/getJump</JumpUrl>
+      <SendBlackUrl>{{gateway_host}}:{{gateway_port}}/janna/janna-disk-alarm/cmdblock-save</SendBlackUrl>
+      <!--<LoginUrl>www.baidu.com</LoginUrl>-->
+      <!--<AuthUrl>www.baidu.com</AuthUrl>-->
+      <!--<TreasuryUrl>www.baidu.com</TreasuryUrl>-->
+  </ExInterFace>
+</config>

@@ -1,0 +1,16 @@
+- name: 检测 MINIO 是否运行
+  shell: ps -ef|grep minio|grep -v grep|awk '{print $2}'
+  register: minio_ps
+
+- name: 停止 MINIO 进程
+  shell: "kill {{ item }}"
+  with_items: "{{ minio_ps.stdout_lines }}"
+  when: minio_ps.stdout_lines | list | length > 0
+
+- name: 启动 MINIO
+  shell: nohup ./minio server --address {{ current_host_ip }}:{{ minio_port }} /opt/minio/data > /opt/minio/minio.log 2>&1 &
+  args:
+    chdir: /opt/minio
+  environment:
+    MINIO_ACCESS_KEY: "{{ minio_access_key }}"
+    MINIO_SECRET_KEY: "{{ minio_secret_key }}"

@@ -1,0 +1,53 @@
+- name: 停止短信交换中心服务
+  command: ./SmsGatewayd stop
+  args:
+    chdir: /home/wauditer/SmsGateway/bin
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+  ignore_errors: True
+
+- name: 启动 SmsGateway 服务
+  command: ./SmsGatewayd start
+  args:
+    chdir: /home/wauditer/SmsGateway/bin
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 校验 SmsGateway 运行状态
+  command: ./SmsGatewayd status
+  args:
+    chdir: /home/wauditer/SmsGateway/bin
+  register: check_value
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- block:
+  - name: 启动失败，再次尝试启动
+    pause: seconds=10
+
+  - name: 首次启动失败再次尝试启动 SmsGateway 服务
+    command: ./SmsGatewayd start
+    args:
+      chdir: /home/wauditer/SmsGateway/bin
+    become: true
+    become_method: su
+    become_user: wauditer
+    become_flags: '-'
+
+  - name: 校验 SmsGateway 运行状态
+    command: ./SmsGatewayd status
+    args:
+      chdir: /home/wauditer/SmsGateway/bin
+    register: check_value
+    become: true
+    become_method: su
+    become_user: wauditer
+    become_flags: '-'
+    failed_when: "'Running' not in check_value.stdout"
+  when: "'Running' not in check_value.stdout"

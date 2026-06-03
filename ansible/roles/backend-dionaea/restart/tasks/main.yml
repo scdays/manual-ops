@@ -1,0 +1,77 @@
+- name: 查询历史运行进程
+  shell: "ps -ef | grep -v grep | grep -w {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar | awk '{print $2}'"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item'
+  - jar_type==item 
+  register: running_processes
+
+- name: 发送停止运行命令
+  shell: "kill {{ item }}"
+  with_items: "{{ running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list }}"
+
+- name: 等待30秒进程停止
+  wait_for:
+    path: "/proc/{{ item }}/status"
+    state: absent
+    timeout: 30
+  ignore_errors: yes
+  with_items: "{{ running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list }}"
+  register: killed_processes
+  when: running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list | length > 0
+
+- name: 强制杀死未停止程序进程
+  shell: "kill -9 {{ item }}"
+  ignore_errors: yes
+  with_items: "{{ killed_processes.results | selectattr('failed', 'equalto', true) | map(attribute='item') | list }}"
+  when: killed_processes.results | selectattr('failed', 'equalto', true) | map(attribute='item') | list | length > 0
+
+- name: 检查'代理'服务包是否存在
+  stat: 
+    path: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}/{{ java_agent_dionaea_service_policy | regex_replace('tar.gz', 'jar') }}"
+  register: agent_jar_stat_next
+  with_items: "{{ jar_type }}"
+
+- name: 启动程序，使用代理, 不指定JAR ARGS
+  shell: "source /etc/profile && nohup java -jar -javaagent:{{ java_agent_dionaea_service_policy | regex_replace('tar.gz', 'jar') }} {{ backend_vars[item | regex_replace('-', '_')]['jvm_arg'] }} -Dspring.application.product={{ backend_product }} -Dspring.application.name={{ item | regex_replace('backend-', '') }} -Dspring.application.env={{ backend_env }} -Dspring.application.nacos={{ nacos_host }}:{{ nacos_port }} {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar &"
+  args:
+    chdir: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item' 
+  - jar_type==item 
+  - backend_vars[item | regex_replace('-', '_')]['jar_arg'] is undefined
+  - agent_jar_stat_next.results[0].stat.exists
+
+- name: 启动程序，使用代理
+  shell: "source /etc/profile && nohup java -jar -javaagent:{{ java_agent_dionaea_service_policy | regex_replace('tar.gz', 'jar') }}{{ backend_vars[item | regex_replace('-', '_')]['jvm_arg'] }} {{ backend_vars[item | regex_replace('-', '_')]['jar_arg'] }} -Dspring.application.product={{ backend_product }} -Dspring.application.name={{ item | regex_replace('backend-', '') }} -Dspring.application.env={{ backend_env }} -Dspring.application.nacos={{ nacos_host }}:{{ nacos_port }} {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar &"
+  args:
+    chdir: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item' 
+  - jar_type==item 
+  - backend_vars[item | regex_replace('-', '_')]['jar_arg'] is defined
+  - agent_jar_stat_next.results[0].stat.exists
+
+- name: 启动程序，不指定JAR ARGS
+  shell: "source /etc/profile && nohup java -jar {{ backend_vars[item | regex_replace('-', '_')]['jvm_arg'] }} -Dspring.application.product={{ backend_product }} -Dspring.application.name={{ item | regex_replace('backend-', '') }} -Dspring.application.env={{ backend_env }} -Dspring.application.nacos={{ nacos_host }}:{{ nacos_port }} {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar &"
+  args:
+    chdir: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item' 
+  - jar_type==item 
+  - backend_vars[item | regex_replace('-', '_')]['jar_arg'] is undefined
+  - agent_jar_stat_next.results[0].stat.exists == False
+
+- name: 启动程序
+  shell: "source /etc/profile && nohup java -jar {{ backend_vars[item | regex_replace('-', '_')]['jvm_arg'] }} {{ backend_vars[item | regex_replace('-', '_')]['jar_arg'] }} -Dspring.application.product={{ backend_product }} -Dspring.application.name={{ item | regex_replace('backend-', '') }} -Dspring.application.env={{ backend_env }} -Dspring.application.nacos={{ nacos_host }}:{{ nacos_port }} {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar &"
+  args:
+    chdir: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item' 
+  - jar_type==item 
+  - backend_vars[item | regex_replace('-', '_')]['jar_arg'] is defined
+  - agent_jar_stat_next.results[0].stat.exists == False

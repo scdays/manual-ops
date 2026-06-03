@@ -1,0 +1,22 @@
+- name: 删除计划任务 crontab 
+  shell: crontab -r
+  become: true
+  become_method: su
+  become_user: pigeon
+  become_flags: '-'
+  ignore_errors: yes
+
+- name: 删除 {{ pigeon_path }}/pigeon 目录
+  file: 
+    path: "{{item.path}}"
+    state: absent
+  with_items:
+    - {path: "{{ pigeon_path }}/pigeon"}
+  ignore_errors: yes 
+  
+- name: 删除 pigeon 用户
+  user: 
+    name: "pigeon" 
+    state: absent 
+    remove: yes
+  ignore_errors: yes

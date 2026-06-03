@@ -1,0 +1,24 @@
+- name: 下载RPM包
+  get_url:
+    url: "http://yum.custom.local:12480/waudit/{{ item.name }}"
+    dest: /tmp
+  with_items:
+    - {name: "bay-devel-1.0.0.1-wauditer1.0_20201229.el7.x86_64.rpm"}
+
+- name: 安装 bay-devel-1.0.0.1-wauditer1.0_20201229
+  command: rpm -i bay-devel-1.0.0.1-wauditer1.0_20201229.el7.x86_64.rpm --force --nodeps
+  args:
+    chdir: /tmp
+
+- name: 修改 bay 配置文件
+  copy: 
+    src: .bay 
+    dest: /etc/.bay/
+    force: yes
+
+- name: 清理安装过程临时文件
+  file:
+    path: "{{ item.name }}"
+    state: absent
+  with_items:
+    - {name: "/tmp/bay-devel-1.0.0.1-wauditer1.0_20201229.el7.x86_64.rpm"}

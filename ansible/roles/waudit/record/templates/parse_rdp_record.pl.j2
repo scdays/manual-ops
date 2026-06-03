@@ -1,0 +1,705 @@
+use strict;
+use utf8;
+use Data::Dumper;
+use FileHandle;
+use File::Copy;
+use XML::LibXML;
+use REST::Client;
+use MIME::Base64;
+use Time::Local;
+use Encode qw(encode);
+
+my $APP_LOG_ = "./a.log";
+use UUID::Generator::PurePerl;
+my $HTTP_HOST_ = 'http://{{ audit_log_ip }}:8080';
+
+sub GetTime{
+    my @mytime = localtime;
+
+    $mytime[5] += 1900;
+    $mytime[4] += 1;
+
+    $mytime[4] = "0".$mytime[4] if(length($mytime[4])==1);
+    $mytime[3] = "0".$mytime[3] if(length($mytime[3])==1);
+    $mytime[2] = "0".$mytime[2] if(length($mytime[2])==1);
+    $mytime[1] = "0".$mytime[1] if(length($mytime[1])==1);
+    $mytime[0] = "0".$mytime[0] if(length($mytime[0])==1);
+
+    my $timestr = $mytime[5]."-".$mytime[4]."-".$mytime[3]." ".$mytime[2].":".$mytime[1].":".$mytime[0];
+    return $timestr;
+}
+
+sub GetLastDay{
+    my $date = shift;
+    my $pattern = "[-:. ]";
+    my @lists= split(/$pattern/, $date);  
+    my ($year,$month,$day) = @lists;
+    my $stime = timegm(0,0,0,$day,($month-1),$year);
+    $stime -= 60*60*24;
+    my ($ssecond,$sminute,$shour,$sday,$smonth,$syear) = gmtime($stime);
+    $syear  += 1900;
+    $smonth += 1;
+    if ($smonth < 10)
+    {
+        $smonth = '0'.$smonth;
+    }
+    if ($sday < 10)
+    {
+        $sday = '0'.$sday;
+    }
+    return $syear."-".$smonth."-".$sday;
+}
+
+sub GetTimeWeek{
+    my $date = shift;
+    my $pattern = "[-:. ]";
+    my @lists= split(/$pattern/, $date);  
+    my ($year,$month,$day) = @lists;
+    my $stime = timegm(0,0,0,$day,($month-1),$year);
+    my ($ssecond,$sminute,$shour,$sday,$smonth,$syear,$sweek) = gmtime($stime);
+    return $sweek;
+}
+
+sub printlog{
+    my $msg = shift;
+
+    my $logfd = new FileHandle(">>".$APP_LOG_) || warn "can not open log file $APP_LOG_\n";
+    binmode($logfd,":utf8");
+    my $curtime = GetTime();
+    print $logfd $curtime.": ".$msg."\n";
+    print $msg."\n";
+    $logfd->close;
+}
+
+sub parse{
+    my $inputxml = shift;
+    my $filedate = shift;
+    my $sessionhash = shift;
+    my $is_gpsr  = shift;
+    #my $rdp_dvf_playPath = $sessionhash->{"rdp_dvf_playPath"};
+    my $hash = {};
+    my $dom = XML::LibXML->load_xml(location => $inputxml);
+    my @RecordSession = $dom->findnodes('/Report/UserActionData/RecordSession');
+    my $num = 0;
+    for(my $i = 0;$i <@RecordSession; $i++){
+        my $sessionnode = $RecordSession[$i];
+        #<RecordSession SessionCount="1" StartTime="15:26:27" StopTime="15:26:56" ActionCount="22" MissedActionCount="0">
+        my $ActionCount = $sessionnode->getAttribute("ActionCount");
+
+        my @EachAction = $sessionnode->findnodes("./EachAction");
+        for(my $j = 0;$j <@EachAction; $j++){
+            my $actionnode = $EachAction[$j];
+            #<EachAction ActionNumber="1" Time="15:26:30" Pid="2588" ProgramId="0000f519feec486de87ed73cb92d3cac802400000000" FileId="0000aaaccf081725c91162a1cead2ecb0402af40c145" FileVersion="10.0.18362.1171 (WinBuild.160101.0800)" FileDescription="Windows 资源管理器" FileCompany="Microsoft Corporation" FileName="EXPLORER.EXE" CommandLine="EXPLORER.EXE">
+            #<Description>用户在"网易有道词典 - 1 个运行窗口 (按钮)"上左键单击</Description>
+            #<Action>鼠标左键单击</Action>
+            #<CursorCoordsXY>1048,1046</CursorCoordsXY>
+            #<ScreenCoordsXYWH>0,0,1920,1080</ScreenCoordsXYWH>
+            #<UIAStack>
+            #  <Level AutomationId="C:\Users\Administrator.DESKTOP-8LGKD98\AppData\Local\youdao\dict\Application\YoudaoDict.exe" BoundingRectangle="1036,1020,75,60" ControlType="50000" Name="网易有道词典 - 1 个运行窗口" LocalizedControlType="按钮" />
+            #  <Level BoundingRectangle="732,1020,777,60" ClassName="MSTaskListWClass" ControlType="50021" FrameworkId="Win32" Name="运行中的应用程序" LocalizedControlType="工具栏" />
+            #  <Level BoundingRectangle="732,1020,777,60" ClassName="MSTaskSwWClass" ControlType="50033" FrameworkId="Win32" Name="运行中的应用程序" LocalizedControlType="窗格" />
+            #  <Level AutomationId="40965" BoundingRectangle="730,1020,779,60" ClassName="ReBarWindow32" ControlType="50033" FrameworkId="Win32" LocalizedControlType="窗格" />
+            #  <Level BoundingRectangle="0,1020,1920,60" ClassName="Shell_TrayWnd" ControlType="50033" FrameworkId="Win32" Name="任务栏" LocalizedControlType="窗格" />
+            #</UIAStack>
+            #<ScreenshotFileName>screenshot0001.JPEG</ScreenshotFileName>
+            #</EachAction>
+            eval{
+                my $ActionNumber    = $actionnode->getAttribute("ActionNumber");
+                my $Time            = $actionnode->getAttribute("Time");
+                my $Pid             = $actionnode->getAttribute("Pid");
+                my $ProgramId       = $actionnode->getAttribute("ProgramId");
+                my $FileId          = $actionnode->getAttribute("FileId");
+                my $FileVersion     = $actionnode->getAttribute("FileVersion");
+                my $FileDescription = $actionnode->getAttribute("FileDescription");
+                my $FileCompany     = $actionnode->getAttribute("FileCompany");
+                my $FileName        = $actionnode->getAttribute("FileName");
+                my $CommandLine     = $actionnode->getAttribute("CommandLine");
+
+                my $Description = "";
+                my @nodes1 = $actionnode->findnodes("./Description");
+                $Description = $nodes1[0]->to_literal() if(@nodes1>0);
+
+                my $Action = "";
+                my @nodes2 = $actionnode->findnodes("./Action");
+                $Action = $nodes2[0]->to_literal() if(@nodes2>0);
+
+                my $CursorCoordsXY = "";
+                my @nodes3 = $actionnode->findnodes("./CursorCoordsXY");
+                $CursorCoordsXY = $nodes3[0]->to_literal() if(@nodes3>0);
+
+                my $ScreenCoordsXYWH = "";
+                my @nodes4 = $actionnode->findnodes("./ScreenCoordsXYWH");
+                $ScreenCoordsXYWH = $nodes4[0]->to_literal() if(@nodes4>0);
+
+                my @nodes5 = $actionnode->findnodes("./UIAStack");
+                my $UIAStack = "";
+                my $appname = "";
+                if(@nodes5>0)
+                {
+                    $UIAStack = $nodes5[0]->toString();
+                    if($UIAStack =~ /AutomationId=\"([A-Z].*)\"\s/){
+                        $appname = $1;
+                    } 
+                }
+                
+                my $ScreenshotFileName = "";
+                my @nodes6 = $actionnode->findnodes("./ScreenshotFileName");
+                $ScreenshotFileName = $nodes6[0]->to_literal() if(@nodes6>0);
+
+                my $ug = UUID::Generator::PurePerl->new();
+                my ($TimeDate,$TimeTime,$TimeWeek);
+                if($Time =~ /^\s*(\S+)\s+(\S+)\s*$/){
+                    $TimeDate = $1;
+                    $TimeTime = $2;
+                }
+                else{
+                    $TimeTime = $Time;
+                    my ($actionhour,$filehour);
+                    if($Time =~ /(\d+):\d+:/){
+                        $actionhour = $1;
+                    }
+                    #print Dumper($inputxml);
+                    if($inputxml =~ /\S+\D+(\d+)\D+(\d{2})/){
+                        #print "---\n";
+                        $TimeDate = substr($1,0,4)."-".substr($1,4,2)."-".substr($1,6,2);
+                        $filehour = $2;
+                        if($actionhour > $filehour){
+                            $TimeDate = GetLastDay($TimeDate);
+                        }
+                    }
+                    $Time = $TimeDate." ".$TimeTime;
+                }
+                
+                $TimeWeek = GetTimeWeek($TimeDate);
+                
+
+                $hash->{"values"}->{$num}->{"id"}             = $ug->generate_v1()->as_hex();
+                $hash->{"values"}->{$num}->{"order"}          = $ActionNumber;
+                $hash->{"values"}->{$num}->{"logType"}        = "RDP";
+                $hash->{"values"}->{$num}->{"operateTime"}    = $Time.".000";
+                $hash->{"values"}->{$num}->{"operate_Date"}   = $TimeDate;
+                $hash->{"values"}->{$num}->{"operate_Time"}   = $TimeTime;
+                $hash->{"values"}->{$num}->{"operate_Week"}   = $TimeWeek;
+                $hash->{"values"}->{$num}->{"gatherTime"}     = GetTime().".000";
+                $hash->{"values"}->{$num}->{"operateObjId"}   = $ProgramId;
+                $hash->{"values"}->{$num}->{"operateObjName"} = $FileDescription;
+                $hash->{"values"}->{$num}->{"operateContent"} = $Description;
+                $hash->{"values"}->{$num}->{"sqlResult"}      = $ActionNumber;
+                $hash->{"values"}->{$num}->{"operatingNum"}   = $ActionCount;
+                $hash->{"values"}->{$num}->{"operateCommand"} = $Description;
+                if($appname =~ /[\\\/]/){
+                    $hash->{"values"}->{$num}->{"operateCommandPath"} = $appname;
+                }
+                else{
+                    $hash->{"values"}->{$num}->{"operateCommandPath"} = $CommandLine;
+                }
+                $hash->{"values"}->{$num}->{"operatingNum"} = $sessionhash->{"rdp_dvf_playPath"};
+                $hash->{"values"}->{$num}->{"assetIp"}  = $sessionhash->{"assetIp"};
+                $hash->{"values"}->{$num}->{"assetId"}  = $sessionhash->{"assetId"};
+                $hash->{"values"}->{$num}->{"protocol"} = $sessionhash->{"prot"};
+                $hash->{"values"}->{$num}->{"account"}  = $sessionhash->{"account"};
+                $hash->{"values"}->{$num}->{"operateCode"}  = $sessionhash->{"operateCode"};
+                $hash->{"values"}->{$num}->{"sessionID"}  = $sessionhash->{"sessionID"};
+                $hash->{"values"}->{$num}->{"userName"}  = $sessionhash->{"userName"};
+                $hash->{"values"}->{$num}->{"loginName"}  = $sessionhash->{"loginName"};
+                $hash->{"values"}->{$num}->{"playPath"}  = $sessionhash->{"playPath"};
+                $hash->{"values"}->{$num}->{"rawLog"}  = $Description;
+
+                $hash->{"values"}->{$num}->{"sourceIp"}  = $sessionhash->{"customerIp"};#customerIp or clientIp
+                $hash->{"values"}->{$num}->{"operateResult"}  = "1";
+                if($is_gpsr == 0){
+                    $hash->{"values"}->{$num}->{"sso"}  = "2";
+                }
+                else{
+                    $hash->{"values"}->{$num}->{"sso"}  = "1";
+                }
+                $hash->{"values"}->{$num}->{"customerIp"}  = $sessionhash->{"customerIp"};#customerIp or clientIp
+                $hash->{"values"}->{$num}->{"engineIp"}    = $sessionhash->{"engineIp"};
+                $hash->{"values"}->{$num}->{"engineType"}  = "RDP";
+                $hash->{"values"}->{$num}->{"assetVisitSession"} = $sessionhash->{"assetVisitSession"};
+                $hash->{"values"}->{$num}->{"guac_timestamp"}    = $sessionhash->{"guac_timestamp"};
+                $num++;
+            };
+            if($@){
+                printlog("LM_ERROR：".$@);
+            }
+        }
+        if($is_gpsr == 0){
+            #make session log
+            my $StartTime = $sessionnode->getAttribute("StartTime");
+            my $StopTime = $sessionnode->getAttribute("StopTime");
+        }
+    }
+    return $hash;
+}
+
+sub makelog{
+    my $hash = shift;
+    if(exists $hash->{"values"}){
+        my $sub = $hash->{"values"};
+        foreach my $num (keys(%$sub)){
+            my $map = $sub->{$num};
+            my $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><root>";
+            my $i = 0;
+            foreach my $k (keys(%$map)){
+                my $v = $map->{$k};
+                #print "---$k=$v \n";
+                next if(length($v)==0);
+                $xml .= "<" . $k . ">" . "<![CDATA[" . $v . "]]>" ."</" . $k . ">";
+                $i ++;
+            }
+            $xml .= "</root>";
+            #print $xml . "\n";
+            sendNetworkOperationLog($xml) if($i>0);
+        }
+    }
+    if(exists $hash->{"sessions"}){
+        my $sub = $hash->{"sessions"};
+        foreach my $num (keys(%$sub)){
+            my $map = $sub->{$num};
+            my $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><root>";
+            my $i = 0;
+            foreach my $k (keys(%$map)){
+                my $v = $map->{$k};
+                #print "---$k=$v \n";
+                next if(length($v)==0);
+                $xml .= "<" . $k . ">" . "<![CDATA[" . $v . "]]>" ."</" . $k . ">";
+                $i ++;
+            }
+            $xml .= "</root>";
+            #print $xml . "\n";
+            sendNetworkSessionLog($xml) if($i>0);
+        }
+    }
+    
+    return 0;
+}
+
+sub sendNetworkOperationLog
+{
+    my $xml = shift;
+    my $username =  "wauditer";
+    my $password =  "123456";
+    my $client = REST::Client->new({
+          host    => $HTTP_HOST_,
+          #cert    => '/path/to/ssl.crt',
+          #key     => '/path/to/ssl.key',
+          #ca      => '/path/to/ca.file',
+          #Authorization => 'Full' . encode_base64($username . ':' . $password),
+          timeout => 60});
+    #print Dumper($client);
+    my $headers = 
+    {
+        'Content-Type'          => 'text/xml;charset=utf8'
+        #'Accept'                => 'application/json;charset=utf8',
+        #'Accept-Charset'        => 'utf-8',
+        #'Connection'            => 'keep-alive',
+        #'Accept-Encoding'       => 'compress,gzip',
+        #'Authorization'         => 'Basic '.encode_base64($username . ':' . $password)
+    };
+    my $body = encode('UTF-8', $xml);
+    #print Dumper($xml);
+    #print Dumper($body);
+    printlog("LM_INFO:send $body");
+    $client->POST('/avro?avsc=NetworkOperationLog',$body,$headers);
+    printlog("LM_INFO:return ".$client->responseCode());
+    printlog("LM_INFO:".$client->responseContent());
+    if($client->responseCode() ne "200"){
+        return -1;
+    }
+    return 0;
+}
+
+sub sendNetworkSessionLog
+{
+    my $xml = shift;
+    my $username =  "wauditer";
+    my $password =  "123456";
+    my $client = REST::Client->new({
+          host    => $HTTP_HOST_,
+          #cert    => '/path/to/ssl.crt',
+          #key     => '/path/to/ssl.key',
+          #ca      => '/path/to/ca.file',
+          #Authorization => 'Full' . encode_base64($username . ':' . $password),
+          timeout => 60});
+    print Dumper($client);
+    my $headers = 
+    {
+        'Content-Type'          => 'text/xml;charset=utf8'
+        #'Accept'                => 'application/json;charset=utf8',
+        #'Accept-Charset'        => 'utf-8',
+        #'Connection'            => 'keep-alive',
+        #'Accept-Encoding'       => 'compress,gzip',
+        #'Authorization'         => 'Basic '.encode_base64($username . ':' . $password)
+    };
+    my $body = encode('UTF-8', $xml);
+    #print Dumper($xml);
+    #print Dumper($body);
+    printlog("LM_INFO:send $body");
+    $client->POST('/avro?avsc=NetworkSessionLog',$body,$headers);
+    printlog("LM_INFO:return ".$client->responseCode());
+    printlog("LM_INFO:".$client->responseContent());
+    if($client->responseCode() ne "200"){
+        return -1;
+    }
+    return 0;
+}
+
+sub copyfile
+{
+    my $inputfilepath = shift;
+    my $outputfilepath = shift;
+    my $sessionhash = shift;
+    my $filename = "";
+    my $filedir = "";
+    if(-e $inputfilepath){
+        if($outputfilepath =~ /^.*[\/\\]([^\/\\]+)[\/\\](\d+)[\/\\]([^\/\\]+)$/){
+            $filename = $3;
+            $filedir  = "/home/wauditer/datafiles/$1/$2";
+            if(!-e $filedir){
+                system("mkdir -p $filedir");
+            }
+            #print Dumper("$filedir/$filename");
+            copy($inputfilepath,"$filedir/$filename");
+
+            my $sessionId = $sessionhash->{"sessionId"};
+            my $apptoolsgateip = $sessionhash->{"apptoolsgateip"};
+            my $hid = $sessionhash->{"hid"};
+            my $gid = $sessionhash->{"gid"};
+            if(!defined $sessionId or length($sessionId) ==0){
+                return;
+            }
+
+            my $hash = getrelationsession($sessionId, $apptoolsgateip, $hid, $gid);
+            foreach my $url (keys(%$hash)){
+                #print Dumper($url);
+                if($url =~ /^.*[\/\\]([^\/\\]+)[\/\\](\d+)[\/\\]([^\/\\]+)$/){
+                    my $tmpfilename = $3;
+                    my $tmpfiledir  = "/home/wauditer/datafiles/$1/$2";
+                    my $tmpfilepath = $tmpfiledir."/".$tmpfilename;
+                    if(!-e $tmpfiledir)
+                    {
+                        system("mkdir -p $tmpfiledir");
+                    }
+                    if(!-e $tmpfilepath and -e "$filedir/$filename"){
+                        #print Dumper($tmpfilepath);
+                        printlog("link $filedir/$filename to '$tmpfilepath'");
+                        #symlink($tmpfilepath, "$filedir/$filename");
+                        system("ln -s $filedir/$filename '$tmpfilepath'");
+                    }
+                    else{
+                        printlog("'$tmpfilepath' exists.");
+                    }
+                }
+            }
+        }
+    }
+}
+
+sub copyandformatfile
+{
+    my $inputfilepath = shift;
+    my $outputfilepath = shift;
+    my $filename = "";
+    my $filedir = "";
+
+    return if(!-e $inputfilepath);
+
+    if($outputfilepath =~ /^.*[\/\\]([^\/\\]+)[\/\\](\d+)[\/\\]([^\/\\]+)$/){
+        $filename = $3;
+        $filedir  = "/home/wauditer/datafiles/$1/$2";
+        if(!-e $filedir){
+            system("mkdir -p $filedir");
+        }
+        #print Dumper("$filedir/$filename");
+        my $inputfh = new FileHandle("<".$inputfilepath) || warn "can not open log file $inputfilepath\n";
+        binmode($inputfh,":utf8");
+        my $outputfh = new FileHandle("<".$filedir."/".$filename) || warn "can not open log file $filedir/$filename\n";
+        binmode($outputfh,":utf8");
+
+        while(my $line = <$inputfh>){
+            if($line =~ /div\s+id=\"ReportTop\"/){
+                print $outputfh $line;
+                my $pline = "";
+                my $catchblock = 0;
+                while(my $line1 = <$inputfh>){
+                    if($line1 =~ /<p>|<ul>/){
+                        $catchblock = 1;
+                        $pline  = $line1;
+                    }
+                    elsif($line1 =~ /<\/p>|<\/ul>/){
+                        $pline  .= $line1;
+                        $catchblock = 0;
+                        if($pline =~ /title=\"Review/s){
+                            print $outputfh $pline;
+                        }
+                    }
+                    else{
+                        if($line1 =~ /<\/div>/){
+                            print $outputfh $line1;
+                            last;
+                        }
+                        elsif($catchblock == 1){
+                            $pline  .= $line1;
+                        }
+                        else{
+                            print $outputfh $line1;
+                        }
+                    }
+                }
+            }
+            elsif($line =~ /<div\s+id=\"AdditionalDetails/){
+                print $outputfh $line;
+                my $pline = "";
+                my $catchblock = 0;
+                while(my $line1 = <$inputfh>){
+                    if($line1 =~ /<p>|<ul>/){
+                        $catchblock = 1;
+                        $pline  = $line1;
+                    }
+                    elsif($line1 =~ /<\/p>|<\/ul>/){
+                        $pline  .= $line1;
+                        $catchblock = 0;
+                        if($pline !~ /(The following)|(These details)|(This section)|(Please review)/s){
+                            print $outputfh $pline;
+                        }
+                    }
+                    else{
+                        if($line1 =~ /<\/div>/){
+                            print $outputfh $line1;
+                            last;
+                        }
+                        elsif($catchblock == 1){
+                            $pline  .= $line1;
+                        }
+                        else{
+                            print $outputfh $line1;
+                        }
+                    }
+                }
+            }
+            else{
+                print $outputfh $line;
+            }
+        }
+        $inputfh->close;
+        $outputfh->close;
+    }
+    
+}
+
+sub getsessionbygid{
+    my $gid = shift;
+    my $xml  = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
+       $xml .= "<iam_qz_webh5_session_info limit=\"1\" offset=\"0\"><row optype=\"select\">";
+       $xml .= "<cols><rdp_dvf_playPath/><prot/><assetId/><assetIp/><account/><userName/><operateCode/>";
+       $xml .= "<loginName/><playPath/><sessionId/><apptoolsgateip/><hid/><gid/>";
+       $xml .= "<engineIp/><clientIp/><assetVisitSession/><guac_timestamp/><customerIp/></cols>";
+       $xml .= "<where><and><gid>$gid</gid></and></where>";
+       $xml .= "<order><rdp_dvf_playPath coloper=\"asc\"/></order>";
+       $xml .= "</row></iam_qz_webh5_session_info>";
+    printlog($xml);
+    my $username =  "wauditer";
+    my $password =  "123456";
+    my $client = REST::Client->new({
+          host    => $HTTP_HOST_,
+          #cert    => '/path/to/ssl.crt',
+          #key     => '/path/to/ssl.key',
+          #ca      => '/path/to/ca.file',
+          #Authorization => 'Full' . encode_base64($username . ':' . $password),
+          timeout => 60});
+    #print Dumper($client);
+    my $headers = 
+    {
+        'Content-Type'          => 'text/xml;charset=utf8',
+        'Accept'                => 'text/json;charset=utf8'
+        #'Accept-Charset'        => 'utf-8',
+        #'Connection'            => 'keep-alive',
+        #'Accept-Encoding'       => 'compress,gzip',
+        #'Authorization'         => 'Basic '.encode_base64($username . ':' . $password)
+    };
+    my $body = encode('UTF-8', $xml);
+    #print Dumper($xml);
+    #print Dumper($body);
+    $client->POST('/mydb',$body,$headers);
+    printlog("LM_INFO:return ".$client->responseCode());
+    printlog("LM_INFO:".$client->responseContent());
+    if($client->responseCode() eq "200"){
+        my $hash = {};
+        my $dom = XML::LibXML->load_xml(string =>$client->responseContent());
+        my @rows = $dom->findnodes('//row');
+        return if(@rows==0);
+        my @cols = $rows[0]->findnodes('./*');
+        foreach my $col (@cols){
+            #print Dumper($col);
+            my $name = $col->nodeName();
+            my $value = $col->to_literal();
+            $hash->{$name} = $value;
+        }
+        #print Dumper($hash);
+        return $hash;
+    }
+    return undef;
+}
+
+sub getrelationsession{
+    my $sessionId = shift;
+    my $apptoolsgateip = shift;
+    my $hid = shift;
+    my $gid = shift;
+    my $xml  = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
+       $xml .= "<iam_qz_webh5_session_info limit=\"1\" offset=\"0\"><row optype=\"select\">";
+       $xml .= "<cols><rdp_dvf_playPath/></cols>";
+       $xml .= "<where><and>";
+       $xml .= "<gid coloper=\"&lt;&gt;\">$gid</gid>";
+       $xml .= "<sessionId>$sessionId</sessionId>";
+       $xml .= "<apptoolsgateip>$apptoolsgateip</apptoolsgateip>";
+       $xml .= "<hid>$hid</hid>";
+       $xml .= "</and></where>";
+       $xml .= "<order><rdp_dvf_playPath coloper=\"asc\"/></order>";
+       $xml .= "</row></iam_qz_webh5_session_info>";
+    printlog($xml);
+    my $username =  "wauditer";
+    my $password =  "123456";
+    my $client = REST::Client->new({
+          host    => $HTTP_HOST_,
+          #cert    => '/path/to/ssl.crt',
+          #key     => '/path/to/ssl.key',
+          #ca      => '/path/to/ca.file',
+          #Authorization => 'Full' . encode_base64($username . ':' . $password),
+          timeout => 60});
+    #print Dumper($client);
+    my $headers = 
+    {
+        'Content-Type'          => 'text/xml;charset=utf8',
+        'Accept'                => 'text/json;charset=utf8'
+        #'Accept-Charset'        => 'utf-8',
+        #'Connection'            => 'keep-alive',
+        #'Accept-Encoding'       => 'compress,gzip',
+        #'Authorization'         => 'Basic '.encode_base64($username . ':' . $password)
+    };
+    my $body = encode('UTF-8', $xml);
+    #print Dumper($xml);
+    #print Dumper($body);
+    $client->POST('/mydb',$body,$headers);
+    printlog("LM_INFO:return ".$client->responseCode());
+    printlog("LM_INFO:".$client->responseContent());
+    if($client->responseCode() eq "200"){
+        my $hash = {};
+        my $dom = XML::LibXML->load_xml(string =>$client->responseContent());
+        my @rows = $dom->findnodes('//row');
+        return if(@rows==0);
+        foreach my $row (@rows){
+            my @cols = $row->findnodes('./*');
+            foreach my $col (@cols){
+                #print Dumper($col);
+                my $name = $col->nodeName();
+                my $value = $col->to_literal();
+                $hash->{$value} = $name;
+            }
+        }
+        
+        #print Dumper($hash);
+        return $hash;
+    }
+    return undef;
+}
+
+sub getsessionbysid{
+    my $sid = shift;
+    my @files = glob("/home/wauditer/datafiles/auditlog/$sid*");
+    my $hash = {};
+    if(@files > 0){
+        my $dom = XML::LibXML->load_xml(location => $files[0]);
+        my @rows = $dom->findnodes('//cols');
+        if(@rows>0){
+            my @cols = $rows[0]->findnodes("./");
+            foreach my $col (@cols){
+                #print Dumper($col);
+                my $name = $col->nodeName();
+                my $value = $col->to_literal();
+                $hash->{$name} = $value;
+            }
+        }
+    }
+    return $hash;
+}
+
+sub Main
+{
+    my $zipfile  = $ARGV[0];
+    my $zipname  = "";
+    if($zipfile =~ /([^\/]+)$/){
+        $zipname = $1;
+        $APP_LOG_ = "/home/wauditer/depends/nginx/logs/$zipname.log";
+    }
+    printlog("LM_INFO:recv $zipfile ");
+    if(! -e $zipfile){
+        printlog("LM_ERROR:file $zipfile not exists. ");
+        return -1; 
+    }
+
+    my $rdp_dvf_playPath = "";
+    my $sessionhash = {};
+    my $filedate = "";
+    my $is_gpsr = 0;
+    if($zipname =~ /gpsr_([^_]+)_(\S+)_(\d+).zip/ ){
+        my $gid = $2;
+        my $sessionID = $1;
+        $is_gpsr = 1;
+        $filedate = $3;
+        $sessionhash = getsessionbygid($gid);
+        $sessionhash->{"sessionID"} = $sessionID;
+    }
+    elsif($zipname =~ /^(.*)_(\S+)_(\d+).zip/){
+        my $gid = $2;
+        $filedate = $3;
+        my $sessionID = $1;
+        $sessionhash =  getsessionbygid($gid);
+    }
+    else{
+        printlog("LM_ERROR:make and send message error. ");
+        return -3; 
+    }
+    printlog("LM_INFO:rdp_dvf_playPath=".$sessionhash->{"rdp_dvf_playPath"});
+    #return 0;
+
+    system("unzip -u $zipfile -d $zipfile.d");
+    
+    my ($inputxml,$xmtfile);
+    my @files = glob("$zipfile.d/*");
+    #print Dumper(@files);
+    foreach my $file (@files){
+        if($file =~ /.mht$/){
+            $xmtfile = $file;
+        }
+        elsif($file =~ /.xml$/){
+            $inputxml = $file;
+        }
+    }
+
+
+
+    my $hash = parse($inputxml,$filedate,$sessionhash,$is_gpsr);
+    #print Dumper($hash); 
+    
+    my $rc = makelog($hash);
+    if($rc <0){
+        printlog("LM_ERROR:make and send message error. ");
+        return -3; 
+    }
+
+    $rc = copyfile($xmtfile,$sessionhash->{"rdp_dvf_playPath"},$sessionhash);
+    if($rc <0 ){
+        return -5;
+    }
+
+    unlink($inputxml);
+    unlink($xmtfile);
+    rmdir("$zipfile.d");
+
+    return 0;
+}
+
+my $rc = Main();
+print "$rc\n";

@@ -1,0 +1,6 @@
+# redis 节点服务重启
+- hosts: 
+  - redis
+  roles:
+  - prepare/variables
+  - redis/restart

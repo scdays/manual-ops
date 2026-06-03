@@ -1,0 +1,170 @@
+user root;
+worker_processes  auto;
+
+error_log /var/log/nginx/error.log;
+pid /var/run/nginx.pid;
+
+events {
+    worker_connections  1024;
+}
+
+include /usr/share/nginx/modules/*.conf;
+
+http {
+    log_format  main  '$remote_addr - $remote_user [$time_local] "$request" '
+                      '$status $body_bytes_sent "$http_referer" '
+                      '"$http_user_agent" "$http_x_forwarded_for"';
+
+    access_log  /var/log/nginx/access.log  main;
+
+    sendfile            on;
+    tcp_nopush          on;
+    tcp_nodelay         on;
+    keepalive_timeout   65;
+    types_hash_max_size 2048;
+    client_max_body_size 100m; #文件大小
+	server_tokens off; #nginx隐藏版本号
+	include ./mime.types;                    # 文件扩展名与类型映射表
+
+	#压缩-前端UI使用，后端jar服务注释
+	gzip on;
+	gzip_min_length 1k;
+	gzip_buffers 4 16k;
+	gzip_http_version 1.1;
+	gzip_comp_level 4;
+	gzip_types text/plain text/css application/json application/x-javascript text/xml application/xml application/xml+rss text/javascript;
+	gzip_vary on;
+	gzip_disable "MSIE [1-6].";
+    
+	upstream frontend-portal {
+    {%for node in groups['frontend']%}
+    server {{ hostvars[node].ansible_host }}:{{ frontend_portal_port }};
+    {%endfor%}
+    }
+	server {
+		listen  {{ frontend_loadbalance_portal_port }};
+		server_name {{ current_host_ip }};
+		location ^~ / {
+            add_header Cache-Control no-cache;
+            add_header Access-Control-Allow-Origin '*';
+            add_header Access-Control-Allow-Methods '*';
+            add_header Access-Control-Allow-Headers 'DNT,X-Mx-ReqToken,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization';
+
+            proxy_pass    http://frontend-portal/;
+            proxy_redirect off;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+
+            try_files  $uri $uri/ @portal;
+        }
+
+        location @portal{
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_pass http://frontend-portal;
+        }
+	}
+
+	upstream frontend-manage {
+    {%for node in groups['frontend']%}
+    server {{ hostvars[node].ansible_host }}:{{ frontend_manage_port }};
+    {%endfor%}
+    }
+    server {
+        listen  {{ frontend_loadbalance_manage_port }};
+        server_name {{ current_host_ip }};
+        location ^~ / {
+            add_header Cache-Control no-cache;
+            add_header Access-Control-Allow-Origin '*';
+            add_header Access-Control-Allow-Methods '*';
+            add_header Access-Control-Allow-Headers 'DNT,X-Mx-ReqToken,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization';
+
+            proxy_pass    http://frontend-manage/;
+            proxy_redirect off;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+
+            try_files  $uri $uri/ @manage;
+        }
+
+        location @manage{
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_pass http://frontend-manage;
+        }
+    }
+    # 单点登录&金库认证三方调用接口代理开始	
+	server{
+		listen       8080;
+		server_name  {{ current_host_ip }};
+		
+		#编码,默认：koi8-r
+		charset utf-8;
+		
+		#接口服务不需要压缩
+		gzip off;
+		
+		#Proxy Settings Begin
+		proxy_redirect     off;
+		proxy_next_upstream error timeout invalid_header http_500 http_502 http_503 http_504;
+		proxy_max_temp_file_size        0;
+		proxy_connect_timeout           120;
+		proxy_send_timeout              120;
+		proxy_read_timeout              120;
+		proxy_buffer_size               64k;
+		proxy_buffers                   4 32k;
+		proxy_busy_buffers_size         64k;
+		proxy_temp_file_write_size      64k;
+		#Proxy Settings End
+
+
+		#单点登录接口
+		location /ashe/oss-ticket-sso/nostalgic {
+			proxy_pass http://{{ gateway_host }}:{{ gateway_port }}/ashe/oss-ticket-sso/nostalgic;
+			add_header Access-Control-Allow-Origin *;
+			add_header Access-Control-Allow-Methods 'GET, POST, OPTIONS';
+			add_header Access-Control-Allow-Headers 'DNT,X-Mx-ReqToken,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization';
+			add_header Cache-Control no-cache;
+			add_header Pragma no-cache;
+		}
+
+		#单点登录接口(适配)
+		location /ashe/portal/sso {
+			proxy_pass http://{{ gateway_host }}:{{ gateway_port }}/ashe/portal/sso;
+			add_header Access-Control-Allow-Origin *;
+			add_header Access-Control-Allow-Methods 'GET, POST, OPTIONS';
+			add_header Access-Control-Allow-Headers 'DNT,X-Mx-ReqToken,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization';
+			add_header Cache-Control no-cache;
+			add_header Pragma no-cache;
+		}
+
+        #金库认证接口
+		location /pantheon/pantheonThird {
+			proxy_pass http://{{ gateway_host }}:{{ gateway_port }}/pantheon/pantheonThird;
+			add_header Access-Control-Allow-Origin *;
+			add_header Access-Control-Allow-Methods 'GET, POST, OPTIONS';
+			add_header Access-Control-Allow-Headers 'DNT,X-Mx-ReqToken,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization';
+			add_header Cache-Control no-cache;
+			add_header Pragma no-cache;
+		}    
+		
+        #金库认证接口(适配)
+		location /warwick/services/IAuthService {
+			proxy_pass http://{{ gateway_host }}:{{ gateway_port }}/warwick/services/IAuthService;
+			add_header Access-Control-Allow-Origin *;
+			add_header Access-Control-Allow-Methods 'GET, POST, OPTIONS';
+			add_header Access-Control-Allow-Headers 'DNT,X-Mx-ReqToken,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization';
+			add_header Cache-Control no-cache;
+			add_header Pragma no-cache;
+		}
+	}
+	# 单点登录&金库认证三方调用接口代理结束
+}

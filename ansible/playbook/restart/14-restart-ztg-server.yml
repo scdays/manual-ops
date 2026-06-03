@@ -1,0 +1,11 @@
+# ztg_server 节点重启
+# ztg_server
+- hosts:
+  - ztg_server
+  roles:
+  - prepare/variables
+  - haproxy/restart
+  - keepalived/restart
+  - redis/restart
+  - ztgserver/restart
+

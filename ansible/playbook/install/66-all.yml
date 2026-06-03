@@ -1,0 +1,132 @@
+# 校验节点软件系统及硬件系统、安装必要基础组件
+- hosts: 
+  - all
+  roles:
+  - prepare/variables
+  # base为初始化服务器信息，修改yum原，如不需安装中间件则注释
+  - prepare/base
+
+- hosts: 
+  - redis
+  roles:
+  - prepare/variables
+  - redis
+
+- hosts: 
+  - sftp
+  roles:
+  - prepare/variables
+  - sftp
+
+- hosts: 
+  - zookeeper_kafka
+  roles:
+  - prepare/variables
+  - jdk
+  - zookeeperkafka
+
+- hosts: 
+  - mysql4nacos
+  roles:
+  - prepare/variables
+  - mysql
+
+- hosts: 
+  - nacos
+  roles:
+  - prepare/variables
+  - jdk
+  - nacos
+
+- hosts: 
+  - elasticsearch
+  roles:
+  - prepare/variables
+  - jdk
+  - elasticsearch
+
+- hosts: 
+  - independent_elasticsearch
+  roles:
+  - prepare/variables
+  - jdk
+  - elasticsearch
+
+- hosts: 
+  - flink
+  roles:
+  - prepare/variables
+  - jdk
+  - flink
+
+- hosts: 
+  - independent_flink
+  roles:
+  - prepare/variables
+  - jdk
+  - flink
+
+- hosts: 
+  - minio
+  roles:
+  - prepare/variables
+  - minio
+
+- hosts: 
+  - postgre
+  roles:
+  - prepare/variables
+  - prepare/base
+  - postgre
+
+- hosts: 
+  - waudit_log
+  roles:
+  - prepare/variables
+  - waudit/depends
+  - waudit/bay
+  - waudit/mysql
+  - waudit/sqlrelay
+  - waudit/nginx
+  - waudit/grpc2kafka 
+
+- hosts: 
+  - waudit_sms
+  roles:
+  - prepare/variables
+  - waudit/depends
+  - waudit/bay
+  - waudit/mysql
+  - waudit/sqlrelay
+  - waudit/nginx
+  - waudit/sms
+
+- hosts: 
+  - guacamole_server
+  roles:
+  - prepare/variables
+  - waudit/depends
+  - waudit/nginx
+  - waudit/record
+  - guacamole/server
+
+- hosts: 
+  - guacamole_client
+  vars:
+    - haproxy_type: guacamole_client #ztg_server和gucamole_client服务都需要部署haproxy，但是配置文件模板不同。
+  roles:
+  - prepare/variables
+  - jdk
+  - guacamole/client
+  - haproxy
+
+- hosts: 
+  - ztg_server
+  vars:
+    - haproxy_type: ztg_server #ztg_server和gucamole_client服务都需要部署haproxy，但是配置文件模板不同。
+  roles:
+  - prepare/variables
+  - haproxy
+  - keepalived
+  - redis
+  - ztgserver

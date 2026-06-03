@@ -1,0 +1,26 @@
+#!/bin/bash
+
+cat > $SERVICE_FILE <<-EOF
+[Unit]
+Description=Java backend service (vulnerability platform)
+Wants=network-online.target nacos.service mysql.service redis.service
+After=network-online.target nacos.service mysql.service redis.service
+
+[Service]
+User=$USER_NAME
+Group=$GROUP_NAME
+ExecStartPre=/bin/bash ${CONTROL_MANUAL_DIR}/backend/wait-middleware.sh
+# 复用现有 startup.sh 的 start/stop 语义，避免 Type/PID 不匹配导致超时
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=-${CONTROL_MANUAL_DIR}/variables/backend.conf
+# 默认服务目录为 BACKEND_DIR/vuln-service，可通过 JAVA_APP_DIR 覆盖
+Environment="JAVA_APP_DIR=\${JAVA_APP_DIR:-\${BACKEND_DIR:-/opt/backend}/vuln-service}"
+ExecStart=/bin/bash -lc '[ -x "$JAVA_APP_DIR/startup.sh" ] && "$JAVA_APP_DIR/startup.sh" start || { echo "startup.sh not found: $JAVA_APP_DIR/startup.sh"; exit 1; }'
+ExecStop=/bin/bash -lc '[ -x "$JAVA_APP_DIR/startup.sh" ] && "$JAVA_APP_DIR/startup.sh" stop || true'
+TimeoutStartSec=180
+TimeoutStopSec=180
+
+[Install]
+WantedBy=multi-user.target
+EOF

@@ -1,0 +1,49 @@
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 3000
+        readTimeout: 300000
+ribbon: 
+  MaxAutoRetries: 0
+  MaxAutoRetriesNextServer: 0
+management:
+  endpoints:
+    enabled-by-default: false
+spring:
+  autoconfigure:
+    exclude: 
+    - com.botany.spore.core.config.Swagger2Config
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  cloud:
+    inetutils:
+      preferred-networks: {{ PREFERRED_NETWORKS }}
+      ignored-interfaces: {{ IGORED_INTERFACES }}
+  kafka:
+    bootstrap-servers: {{ KAFKA_HOSTS }}
+    producer:
+      retries: 0
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: test
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      missing-topics-fatal: false
+logging:
+  level:
+    com:
+      mvtech:
+        monitor: {{ LOG_LEVEL }}
+message:
+  push:
+    configType: service_monitor
+    topic: service_monitor_message
+health:
+  memory:
+    percent: 0.9d
+  push:
+    configType: memory_exception

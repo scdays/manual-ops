@@ -1,0 +1,165 @@
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 3000
+        readTimeout: 300000
+ribbon: 
+  MaxAutoRetries: 0
+  MaxAutoRetriesNextServer: 0
+management:
+  endpoints:
+    enabled-by-default: false
+spring:
+  autoconfigure:
+    exclude: 
+    - com.botany.spore.core.config.Swagger2Config
+    - com.botany.spore.core.config.DruidStatViewConfig
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  cloud:
+    inetutils:
+      preferred-networks: {{ PREFERRED_NETWORKS }}
+      ignored-interfaces: {{ IGORED_INTERFACES }}
+  redis:
+    database: {{ REDIS_DB_ASSET }}
+    host: {{ REDIS_HOST }}
+    port: {{ REDIS_PORT }}
+    password: {{ REDIS_PASSWORD }}
+    enable: true
+    timeout: 10000
+    pool.max-active: 200
+    pool.max-wait: -1
+    pool.max-idle: 10
+    pool.min-idle: 0
+  es:
+    clusterName: {{ ES_CLUSTER_NAME }}
+    clusterHosts: {{ ES_HOST }}
+    port: {{ ES_HTTP_PORT }}
+    indexRange: {{ ES_INDEX_RANGE }}
+    enable: true
+  es-4a:
+    clusterName: my-application
+    clusterHosts: {{ AAAA_ES_HOST }}
+    port: {{ AAAA_ES_HTTP_PORT }}
+    enable: {{ AAAA_ES_ENABLE }}
+    indexRange: login_log_*
+  datasource:
+    dynamic:
+      druid: 
+        initial-size: 3
+        max-active: 5
+        min-idle: 1
+        max-wait: 60000
+        validation-query: SELECT 'x'
+        time-between-eviction-runs-millis: 60000
+        min-evictable-idle-time-millis: 300000
+        test-while-idle: true
+        test-on-borrow: true
+        test-on-return: true
+        pool-prepared-statements: true
+        max-pool-prepared-statement-per-connection-size: 50
+        filters: stat,wall,slf4j 
+        wall:
+          noneBaseStatementAllow: true
+          strictSyntaxCheck: false
+          functionCheck: false
+          dir: META-INF/druid/wall/mysql
+        stat:
+          merge-sql: false
+          log-slow-sql: true
+          slow-sql-millis: 10000
+        slf4j:
+          statementExecutableSqlLogEnable: true
+        stat-view-servlet:
+          enabled: false
+          url-pattern: '/*'
+        web-stat-filter:
+          enabled: true
+      primary: master
+      strict: false
+      datasource:
+        master:
+          url: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/asset_detection?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          username: {{ MYSQL_MASTER_USERNAME }}
+          password: {{ MYSQL_MASTER_PASSWORD }}
+          driver-class-name: com.mysql.jdbc.Driver
+        slave_1:
+          url: jdbc:mysql://{{ MYSQL_SLAVE_HOST }}:{{ MYSQL_SLAVE_PORT }}/asset_detection?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          username: {{ MYSQL_SLAVE_USERNAME }}
+          password: {{ MYSQL_SLAVE_PASSWORD }}
+          driver-class-name: com.mysql.jdbc.Driver
+          druid:
+            validation-query: SELECT 'x' 
+            wall:
+              dir: META-INF/druid/wall/mysql
+mybatis-plus:
+  mapperLocations: classpath*:/mapper/*.xml
+  configuration:
+    mapUnderscoreToCamelCase: true
+  global-config: 
+    db-config: 
+      select-strategy: not_empty
+common:
+  page:
+    current: pageNo
+    size: pageSize
+    total: totalCount
+    records: data
+    pages: totalPage
+  data:
+    type: mysql
+    dir: db/${common.data.type}
+    init:
+      enable: false
+      files: init-data.xlsx
+  crypto:
+    type: {{ CRYPTO_AES }}
+    key: {{ CRYPTO_KEY }}
+  druid:
+    username: {{ DRUID_USERNAME }}
+    password: {{ DRUID_PASSWORD }}
+  token.duration: 5
+  system-log:
+    persistence: 0
+    forward-url: http://127.0.0.1:8080/log/add
+  ftp:
+    type: SFTP
+    host: {{ SFTP_HOST }}
+    port: {{ SFTP_PORT }}
+    user: {{ SFTP_USERNAME }}
+    password: {{ SFTP_PASSWORD }}
+    dir: {{ UPLOAD_DIR_ASSET }}
+flow:
+  ftp:
+    type: SFTP
+    port: {{ ASSET_DETECTION_FLOW_SFTP_PORT }}
+    host: {{ ASSET_DETECTION_FLOW_SFTP_HOST }}
+    userName: {{ ASSET_DETECTION_FLOW_SFTP_USERNAME }}
+    passWord: {{ ASSET_DETECTION_FLOW_SFTP_PASSWORD }}
+    dir: {{ ASSET_DETECTION_FLOW_SFTP_DIR }}
+logging:
+  level:
+    com.vtc.detection: {{ LOG_LEVEL }}
+resourcegroup:
+    candelete:
+        check:
+            url: {{ RESOURCEGROUP_CANDELETE_CHECK_URL }}
+i18n:
+  config-file-name: message_zh_CN.properties
+vtc:
+  kafka:
+    enable: true
+    topic: web_terminal_operation_topic
+    server: {{ KAFKA_HOSTS }}
+    groupId: g
+  callback: 
+    dispatch-api: /callback/job/execute
+    collect-result-api: /callback/collect/result
+opentracing:
+  jaeger:
+    enabled: false
+    udp-sender:
+      host: jaeger-host
+      port: 6831

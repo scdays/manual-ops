@@ -1,0 +1,54 @@
+- name: 查询nacos命名空间
+  uri:
+    url: "http://{{ nacos_host }}:{{ nacos_port }}/nacos/v1/console/namespaces"
+    method: GET
+  register: nacos_ns_result
+  run_once: yes
+
+- name: 创建nacos命名空间
+  uri:
+    url: "http://{{ nacos_host }}:{{ nacos_port }}/nacos/v1/console/namespaces"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      customNamespaceId: "{{ backend_product }}"
+      namespaceName: "{{ backend_product }}"
+  when: backend_product not in nacos_ns_result.json.data | map(attribute='namespace')
+  run_once: yes
+
+- name: 构建配置内容
+  template:
+    src: "{{ backend_local }}/nacos/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.yml"
+    dest: "/tmp/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.yml"
+  with_items: "{{ jar_type }}"
+  when:
+  - jar_type==item 
+
+- name: 查看配置内容
+  shell: |
+    cat /tmp/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.yml
+    rm -rf /tmp/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.yml
+  with_items: "{{ jar_type }}"
+  when:
+  - jar_type==item 
+  register: config_content
+
+- name: 向nacos写入配置
+  uri:
+    url: "http://{{ nacos_host }}:{{ nacos_port }}/nacos/v1/cs/configs"
+    method: POST
+    headers:
+      Content-Type: "application/x-www-form-urlencoded"
+    body: "tenant={{ backend_product }}&dataId={{ item | regex_replace('backend-', '') }}&group={{ backend_env }}&type=yaml&content={{ config_content.results | selectattr('item', 'equalto', item) | map(attribute='stdout') | first | urlencode }}"
+  with_items: "{{ jar_type }}"
+  when:
+  - jar_type==item 
+
+- name: 下发服务包
+  copy:
+    src: "{{ backend_local }}/jar/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar"
+    dest: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}/"
+    remote_src: false
+  with_items: "{{ jar_type }}"
+  when:
+  - jar_type==item 

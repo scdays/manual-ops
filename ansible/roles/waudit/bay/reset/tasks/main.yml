@@ -1,0 +1,10 @@
+- name: 卸载 bay-devel-1.0.0.1-wauditer1.0_20201229.el7.x86_64
+  command: rpm -e --nodeps bay-devel-1.0.0.1-wauditer1.0_20201229.el7.x86_64
+  ignore_errors: True
+
+- name: 删除 sqlite 隐藏文件
+  file: 
+    path: "{{item.path}}"
+    state: absent
+  with_items:
+    - {path: "/etc/.bay/.bay"}

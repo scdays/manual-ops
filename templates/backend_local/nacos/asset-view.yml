@@ -1,0 +1,76 @@
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 3000
+        readTimeout: 300000
+ribbon: 
+  MaxAutoRetries: 0
+  MaxAutoRetriesNextServer: 0
+management:
+  endpoints:
+    enabled-by-default: false
+spring:
+  autoconfigure:
+    exclude: 
+    - com.botany.spore.core.config.Swagger2Config
+    - com.botany.spore.core.config.DruidStatViewConfig
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  cloud:
+    inetutils:
+      preferred-networks: {{ PREFERRED_NETWORKS }}
+      ignored-interfaces: {{ IGORED_INTERFACES }}
+  redis:
+    database: {{ REDIS_DB_ASSET }}
+    host: {{ REDIS_HOST }}
+    port: {{ REDIS_PORT }}
+    password: {{ REDIS_PASSWORD }}
+    enable: true
+  es:
+    clusterName: {{ ES_CLUSTER_NAME }}
+    clusterHosts: {{ ES_HOST }}
+    port: {{ ES_HTTP_PORT }}
+    indexRange: {{ ES_INDEX_RANGE }}
+    platformOverviewIndexRange: {{ ES_PLATFORM_OVERVIEW_INDEX_RANGE }}
+    enable: true
+common:
+  page:
+    current: pageNo
+    size: pageSize
+    total: totalCount
+    records: data
+    pages: totalPage
+  data:
+    type: mysql
+    dir: db/${common.data.type}
+    init:
+      enable: true
+      files: init-data.xlsx
+  crypto:
+    type: {{ CRYPTO_AES }}
+    key: {{ CRYPTO_KEY }}
+  token.duration: 5
+  druid:
+    username: {{ DRUID_USERNAME }}
+    password: {{ DRUID_PASSWORD }}
+  system-log:
+    persistence: 0
+    forward-url: http://127.0.0.1:8080/log/add
+  ftp:
+    type: SFTP
+    host: {{ SFTP_HOST }}
+    port: {{ SFTP_PORT }}
+    user: {{ SFTP_USERNAME }}
+    password: {{ SFTP_PASSWORD }}
+    dir: {{ UPLOAD_DIR_ASSET }}
+logging:
+  level:
+    com.botany.clover: {{ LOG_LEVEL }}
+resourcegroup:
+  candelete:
+    check:
+      url: {{ RESOURCEGROUP_CANDELETE_CHECK_URL }}
+i18n:
+  config-file-name: message_zh_CN.properties

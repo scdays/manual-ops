@@ -1,0 +1,9 @@
+
+current_host_myid: >-
+  {%- for node in groups['zookeeper_kafka'] -%}
+  {%- if hostvars[node].ansible_host == current_host_ip -%}
+  {{ loop.index }}
+  {%- endif -%}
+  {%- endfor -%}
+
+kafka_nodes_num: "{{groups['zookeeper_kafka']|length}}"

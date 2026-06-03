@@ -1,0 +1,404 @@
+#user nobody;
+worker_processes 11;
+
+thread_pool  ed_poolool_1  threads=32;
+
+error_log  logs/error.log   error;
+error_log  logs/debug.log   debug;
+error_log  logs/notice.log  notice;
+error_log  logs/info.log    info;
+pid        sbin/nginx.pid;
+
+events 
+{
+  accept_mutex          off;  
+  worker_connections    256;
+}
+
+http
+{
+    include       mime.types;
+    default_type  application/octet-stream;
+    client_body_in_single_buffer      on;
+    client_header_buffer_size         1m;
+    large_client_header_buffers  10   1m;
+    client_body_buffer_size           10240k;
+    client_max_body_size              1m;
+    connection_pool_size              1m;
+    request_pool_size                 1m;
+    #单位:秒
+    client_body_timeout               10s;
+    autoindex                         off;
+    server_tokens                     off;
+
+    perl_modules  /home/wauditer/depends/nginx/perl/lib;
+    perl_require  CloudFileBank.pm;
+    perl_require  CloudWaudit.pm;
+	perl_require  test.pm;
+	perl_require  queryuploadfile.pm;
+
+    #log_format main '$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent" "$http_x_forwarded_for"';
+    #access_log  logs/access.log;
+    access_log        off;
+
+    sendfile           on;
+    #tcp_nopush        on;
+
+    #keepalive_timeout  0;
+    keepalive_timeout  65;
+    gzip               on;
+
+    server 
+    {
+        listen       8080;
+        listen       [::]:8080 ipv6only=on;
+        server_name  www.nginx.waudit.config.cn;
+        charset                    utf-8;
+
+        location /commondscans
+        {
+###################################################################################################
+            #my config: 不能修改
+            commondscans    /home/wauditer/depends/nginx/osconf/os.json;
+            #my config: 不能修改
+            auditscriptsdir /home/wauditer/datafiles/auditscripts;
+            #my config: 不能修改
+            auditosconfdir  /home/wauditer/depends/nginx/osconf;
+###################################################################################################
+        }
+
+        location /mydb
+        {
+###################################################################################################
+            mydbip        {{ current_host_ip }};
+            mydbport              9000;
+            mydbname            DBGATE;
+            
+            #最大上下行报文限制 单位：字节
+            mydbxmlmaxlen         10480;
+            #最大数据库操作字段 单位：列
+            mydbfieldmaxnum        60;
+            #最大数据库字段长度限制 单位：字节
+            mydbfieldmaxlen        512;
+###################################################################################################
+        }
+        
+        location /avro
+        {
+###################################################################################################
+            avro_schema_url           http://www.nginx.waudit.config.cn:8080/CloudWaudit_PolicyFiles;
+            #avro_send_url            http://192.168.99.152:5678/avro/test;
+            avro_send_grpcip          {{ current_host_ip }};
+            avro_send_grpcport        8090;
+            #on:open off:close 
+            avro_send_base64          off;
+###################################################################################################
+        }
+        
+        location /send_msg
+        {
+###################################################################################################
+            sms_send_grpcip          {{ current_host_ip }};
+            sms_send_grpcport        8093;
+###################################################################################################
+        }
+
+        location /csf
+        {
+###################################################################################################
+            scriptAudit_send_grpcip       {{ current_host_ip }};
+            scriptAudit_send_grpcport     8094;
+            csgRelayDog_send_grpcip       {{ current_host_ip }};
+            csgRelayDog_send_grpcport     8095;
+###################################################################################################
+        }
+
+        location /CloudFileBank
+        {
+            perl CloudFileBank::process;
+        }
+
+        location /CloudWaudit_PolicyFiles
+        {
+            perl CloudWaudit::get_policy_files;
+        }
+	
+		location /kayle/script-audit/getAssetPwd
+        {
+            perl pkg_name::getAssetPwd;
+        }
+		location /kayle/script-audit/getJumpAuth
+        {
+            perl pkg_name::getJumpAuth;
+        }
+		
+		location /kayle/safe-portal/login
+        {
+            perl pkg_name::safe_portal_login;
+        }
+		
+		location /kayle/safe-portal/getHostList
+        {
+            perl pkg_name::safe_portal_getHostList;
+        }
+		
+		location /kayle/safe-portal/getHostInfo
+        {
+            perl pkg_name::safe_portal_getHostInfo;
+        }
+		
+		location /kayle/safe-portal/getAssetAccPwd
+        {
+            perl pkg_name::safe_portal_getAssetAccPwd;
+        }
+
+		location /kayle/safe-channel/login
+        {
+            perl pkg_name::safe_channel_login;
+        }
+		
+		location /kayle/safe-channel/getHostInfo
+        {
+            perl pkg_name::safe_channel_getHostInfo;
+        }
+		
+		location /kayle/safe-channel/getHostInfoAccount
+        {
+            perl pkg_name::safe_channel_getHostInfoAccount;
+        }
+
+        location /auditlog
+        {
+            sendfile                  on;
+            sendfile_max_chunk        128k;
+            directio                  8M;
+            aio                       threads=ed_poolool_1;
+            error_log logs/debug.log  debug;
+            client_max_body_size      201024m;
+            client_body_temp_path     /home/wauditer/depends/nginx/data;
+            dav_methods               PUT;
+            create_full_put_path      on;
+            dav_access                group:rw  all:rw;
+            root                      /home/wauditer/datafiles;
+            add_header                'Access-Control-Allow-Origin'   '*';
+            add_header                'Access-Control-Allow-Methods'  'GET,POST';
+            add_header                'Access-Control-Allow-Header'   'Content-Type,*';
+###################################################################################################
+            file_ext_filter           ",xml,log,avsc,zip,";  
+            avsc_file_list            ",NetworkOperationLog.avsc,NetworkSessionLog.avsc,PlatformLoginLog.avsc,TreasuryLog.avsc,PlatformLog.avsc,";
+            agentconf_file_list       ",cloudFileBankSvr.xml,cloudFileBankSvrSenPolicy.xml,cloudFileBankSvr_alloc_policy.xml,filesettings.xml,fillProxy.xml,findmethods.xml,grpc2kafka.xml,SafeProxy.xml,SafeProxy_acl_rule.xml,SafeProxy_blur_rule.xml,SafeProxy_channel.xml,SafeProxy_cmd_rule.xml,SafeProxy_database.xml,SafeProxy_encode_rule.xml,SafeProxy_event_alarm_rule.xml,SafeProxy_event_filter_rule.xml,SafeProxy_event_rule.xml,SafeProxy_gather_rule.xml,SafeProxy_interface_rule.xml,SafeProxy_ip_rule.xml,SafeProxy_prompt_rule.xml,SafeProxy_resources.xml,SafeProxy_script_rule.xml,SafeProxy_switch_rule.xml,SafeProxy_treasury_reason.xml,SafeProxy_treasury_rule.xml,scriptAudit.xml,smsgateway.xml,safe_portal.xml,cloudFileBankSvrPortalPolicy.xml,CTSafe_GateWay_watch.xml,";
+            
+            #grpc地址，现场根据具体情况修改
+            #dav_grpc_ip              {{ current_host_ip }};
+            #my config: grpc端口，现场根据具体情况修改
+            #dav_grpc_port            8099;
+###################################################################################################
+        }
+
+        location /auditscripts
+        {
+            sendfile                                 on;
+            sendfile_max_chunk                     128k;
+            directio                                 8M;
+            aio                    threads=ed_poolool_1;
+            error_log logs/debug.log              debug;
+            client_max_body_size                    10m;
+            client_body_temp_path       /home/wauditer/depends/nginx/data;
+            dav_methods                            COPY;
+            create_full_put_path                     on;
+            dav_access                   group:r  all:r;
+            root               /home/wauditer/datafiles;
+        }
+        
+        location = /50x.html {
+            root   html;
+        }
+		
+		location /queryuploadfile
+        {
+            perl queryuploadfile::process;
+        }
+    }
+
+    # HTTPS server
+    #
+    server {
+        listen       4430 ssl;
+        server_name  www.nginx.waudit.config.cn;
+
+        ssl_certificate      /home/wauditer/depends/nginx/cert/server.crt;
+        ssl_certificate_key  /home/wauditer/depends/nginx/cert/server.key;
+
+        ssl_session_cache    shared:SSL:1m;
+        ssl_session_timeout  5m;
+
+        ssl_ciphers  HIGH:!aNULL:!MD5;
+        ssl_prefer_server_ciphers  on;
+		
+		charset                    utf-8;
+
+        location /commondscans
+        {
+###################################################################################################
+            #my config: 不能修改
+            commondscans    /home/wauditer/depends/nginx/osconf/os.json;
+            #my config: 不能修改
+            auditscriptsdir /home/wauditer/datafiles/auditscripts;
+            #my config: 不能修改
+            auditosconfdir  /home/wauditer/depends/nginx/osconf;
+###################################################################################################
+        }
+
+        location /mydb
+        {
+###################################################################################################
+            mydbip        {{ current_host_ip }};
+            mydbport              9000;
+            mydbname            DBGATE;
+            
+            #最大上下行报文限制 单位：字节
+            mydbxmlmaxlen         10480;
+            #最大数据库操作字段 单位：列
+            mydbfieldmaxnum        60;
+            #最大数据库字段长度限制 单位：字节
+            mydbfieldmaxlen        512;
+###################################################################################################
+        }
+        
+        location /avro
+        {
+###################################################################################################
+            avro_schema_url           http://www.nginx.waudit.config.cn:8080/CloudWaudit_PolicyFiles;
+            #avro_send_url            http://192.168.99.152:5678/avro/test;
+            avro_send_grpcip          {{ current_host_ip }};
+            avro_send_grpcport        8090;
+            #on:open off:close 
+            avro_send_base64          off;
+###################################################################################################
+        }
+        
+        location /send_msg
+        {
+###################################################################################################
+            sms_send_grpcip          {{ current_host_ip }};
+            sms_send_grpcport        8093;
+###################################################################################################
+        }
+
+        location /csf
+        {
+###################################################################################################
+            scriptAudit_send_grpcip       {{ current_host_ip }};
+            scriptAudit_send_grpcport     8094;
+            csgRelayDog_send_grpcip       {{ current_host_ip }};
+            csgRelayDog_send_grpcport     8095;
+###################################################################################################
+        }
+
+        location /CloudFileBank
+        {
+            perl CloudFileBank::process;
+        }
+
+        location /CloudWaudit_PolicyFiles
+        {
+            perl CloudWaudit::get_policy_files;
+        }
+	
+		location /kayle/script-audit/getAssetPwd
+        {
+            perl pkg_name::getAssetPwd;
+        }
+		location /kayle/script-audit/getJumpAuth
+        {
+            perl pkg_name::getJumpAuth;
+        }
+		
+		location /kayle/safe-portal/login
+        {
+            perl pkg_name::safe_portal_login;
+        }
+		
+		location /kayle/safe-portal/getHostList
+        {
+            perl pkg_name::safe_portal_getHostList;
+        }
+		
+		location /kayle/safe-portal/getHostInfo
+        {
+            perl pkg_name::safe_portal_getHostInfo;
+        }
+		
+		location /kayle/safe-portal/getAssetAccPwd
+        {
+            perl pkg_name::safe_portal_getAssetAccPwd;
+        }
+
+		location /kayle/safe-channel/login
+        {
+            perl pkg_name::safe_channel_login;
+        }
+		
+		location /kayle/safe-channel/getHostInfo
+        {
+            perl pkg_name::safe_channel_getHostInfo;
+        }
+		
+		location /kayle/safe-channel/getHostInfoAccount
+        {
+            perl pkg_name::safe_channel_getHostInfoAccount;
+        }
+
+        location /auditlog
+        {
+            sendfile                  on;
+            sendfile_max_chunk        128k;
+            directio                  8M;
+            aio                       threads=ed_poolool_1;
+            error_log logs/debug.log  debug;
+            client_max_body_size      201024m;
+            client_body_temp_path     /home/wauditer/depends/nginx/data;
+            dav_methods               PUT;
+            create_full_put_path      on;
+            dav_access                group:rw  all:rw;
+            root                      /home/wauditer/datafiles;
+            add_header                'Access-Control-Allow-Origin'   '*';
+            add_header                'Access-Control-Allow-Methods'  'GET,POST';
+            add_header                'Access-Control-Allow-Header'   'Content-Type,*';
+###################################################################################################
+            file_ext_filter           ",xml,log,avsc,zip,";  
+            avsc_file_list            ",NetworkOperationLog.avsc,NetworkSessionLog.avsc,PlatformLoginLog.avsc,TreasuryLog.avsc,PlatformLog.avsc,";
+            agentconf_file_list       ",cloudFileBankSvr.xml,cloudFileBankSvrSenPolicy.xml,cloudFileBankSvr_alloc_policy.xml,filesettings.xml,fillProxy.xml,findmethods.xml,grpc2kafka.xml,SafeProxy.xml,SafeProxy_acl_rule.xml,SafeProxy_blur_rule.xml,SafeProxy_channel.xml,SafeProxy_cmd_rule.xml,SafeProxy_database.xml,SafeProxy_encode_rule.xml,SafeProxy_event_alarm_rule.xml,SafeProxy_event_filter_rule.xml,SafeProxy_event_rule.xml,SafeProxy_gather_rule.xml,SafeProxy_interface_rule.xml,SafeProxy_ip_rule.xml,SafeProxy_prompt_rule.xml,SafeProxy_resources.xml,SafeProxy_script_rule.xml,SafeProxy_switch_rule.xml,SafeProxy_treasury_reason.xml,SafeProxy_treasury_rule.xml,scriptAudit.xml,smsgateway.xml,safe_portal.xml,cloudFileBankSvrPortalPolicy.xml,CTSafe_GateWay_watch.xml,";
+            
+            #grpc地址，现场根据具体情况修改
+            #dav_grpc_ip              {{ current_host_ip }};
+            #my config: grpc端口，现场根据具体情况修改
+            #dav_grpc_port            8099;
+###################################################################################################
+        }
+
+        location /auditscripts
+        {
+            sendfile                                 on;
+            sendfile_max_chunk                     128k;
+            directio                                 8M;
+            aio                    threads=ed_poolool_1;
+            error_log logs/debug.log              debug;
+            client_max_body_size                    10m;
+            client_body_temp_path       /home/wauditer/depends/nginx/data;
+            dav_methods                            COPY;
+            create_full_put_path                     on;
+            dav_access                   group:r  all:r;
+            root               /home/wauditer/datafiles;
+        }
+        
+        location = /50x.html {
+            root   html;
+        }
+		
+		location /queryuploadfile
+        {
+            perl queryuploadfile::process;
+        }
+    }
+}

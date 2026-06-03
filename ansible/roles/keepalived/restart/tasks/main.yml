@@ -1,0 +1,10 @@
+- name: 停止 keepalived 服务
+  systemd:
+    name: keepalived
+    state: stopped
+  ignore_errors: True
+
+- name: 启动 keepalived 服务
+  systemd:
+    name: keepalived
+    state: started

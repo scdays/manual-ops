@@ -1,0 +1,98 @@
+# 增量包内路径：均以 manual/ 开头（与仓库顶级目录名无关）
+# 构建机自动向上查找含 manual/ + templates/ 的工程根目录
+# 服务器 apply 时覆盖到 CONTROL_MANUAL_DIR 下对应相对路径
+#
+# 刷新说明（V1.5.6）：
+# - 中间件/数据库 systemd 随机启动 + reload
+# - 后端 Java daemon-startup / daemon-service / java-app-unit
+# - playbook variables.sh、incremental 自更新
+# - nacos 04.pull.sh 从 Nacos 拉取配置
+# - preflight：见 incremental/preflight.files.list（build-bundle 自动合并）
+
+# --- 公共 ---
+manual/public.sh
+manual/lib/lite.sh
+manual/lib/daemon-ui.sh
+
+# --- 变量文件（默认不打包；backend.conf 临时放开）---
+# 除 backend.conf 外，variables/* 仍不打入增量包；apply 亦跳过其它 variables 文件。
+# 关闭 backend.conf 随包覆盖：files.list 注释本行，且 APPLY_INCLUDE_BACKEND_CONF=0
+manual/variables/backend.conf
+
+# variables/component.conf
+# variables/public.conf
+# variables/host-all.ini
+
+# --- 中间件安装脚本（02~09 含 reload）---
+manual/component/02.zookeeper.sh
+manual/component/03.kafka.sh
+manual/component/04.elasticsearch.sh
+manual/component/05.mysql.sh
+manual/component/06.redis.sh
+manual/component/07.nacos.sh
+manual/component/08.minio.sh
+manual/component/09.sftp.sh
+manual/component/reload.sh
+manual/component/wait-mysql.sh
+manual/component/component-daemon-lib.sh
+manual/component/daemon-service.sh
+manual/component/daemon-startup.sh
+
+# --- 中间件 systemd unit 模板 ---
+manual/component/service/mysql.service
+manual/component/service/nacos.service
+manual/component/service/zookeeper.service
+manual/component/service/kafka.service
+manual/component/service/elasticsearch.service
+manual/component/service/redis.service
+manual/component/service/minio.service
+manual/component/service/java_app.service
+
+# --- MySQL 导出脚本 ---
+manual/mysql/dump.sh
+manual/mysql/dump-data.sh
+manual/mysql/dump-table.sh
+
+# --- 后端 Java 部署与启停 ---
+manual/backend/setup.sh
+manual/backend/startup.sh
+manual/backend/script/startup.sh
+manual/backend/wait-middleware.sh
+manual/backend/check-nacos-register.sh
+manual/backend/daemon-startup.sh
+manual/backend/daemon-service.sh
+manual/backend/tools-agent-install.sh
+manual/backend/java-app-unit.sh
+manual/backend/legacy-java-app.sh
+manual/backend/legacy-services.ini
+manual/backend/legacy-enable.sh
+manual/backend/legacy/startup-wrapper.sh
+manual/backend/legacy/tools-agent-start.sh.template
+manual/backend/legacy/tools-agent-lib.sh
+manual/backend/legacy/tools-agent-extract-config.sh
+manual/backend/legacy/tools-agent-bootstrap.sh
+manual/backend/legacy/tools-agent-fix-crlf.sh
+manual/backend/wait-backend-service.sh
+manual/backend/service/java-apps.slice
+
+# --- 前端 nginx 日常启停与随机启动 ---
+manual/frontend/daemon-startup.sh
+manual/frontend/daemon-service.sh
+
+# --- Nacos 配置拉取/发布 ---
+manual/nacos/04.pull.sh
+
+# --- playbook 入口 ---
+manual/playbook/component.sh
+manual/playbook/backend.sh
+manual/playbook/variables.sh
+manual/playbook/conf/configurable.ini
+
+# --- 增量更新自身 ---
+manual/incremental/build-bundle.sh
+manual/incremental/build-preflight-bundle.sh
+manual/incremental/apply-update.sh
+manual/incremental/files.list
+manual/incremental/preflight.files.list
+
+# preflight 模块由 build-bundle 合并 preflight.files.list 打入全量包（勿在此重复）

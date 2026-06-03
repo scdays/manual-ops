@@ -1,0 +1,10 @@
+# 所有节点卸载任务
+- name: 重新加载 daemon
+  systemd:
+    daemon_reload: yes
+
+- name: 移除添加的 hosts 信息
+  blockinfile:
+    path: "/etc/hosts"
+    state: absent
+    marker: "# Ansible inventory hosts {mark}"

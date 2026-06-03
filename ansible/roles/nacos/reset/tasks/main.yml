@@ -1,0 +1,16 @@
+- name: 检测 NACOS 是否运行
+  shell: ps -ef|grep nacos|grep -v grep|awk '{print $2}'
+  register: nacos_ps
+
+- name: 停止 Nacos
+  shell: ./shutdown.sh
+  args:
+    chdir: "{{ nacos_path }}/nacos/bin"
+  when: nacos_ps.stdout_lines | list | length > 0
+
+- name: 删除 NACOS 目录
+  file: 
+    name: "{{ item }}"
+    state: absent
+  with_items:
+    - "{{ nacos_path }}/nacos"

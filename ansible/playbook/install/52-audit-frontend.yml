@@ -1,0 +1,8 @@
+# 安装前端微应用
+- hosts: 
+  - auditfrontend
+  roles:
+  - prepare/variables
+  - prepare/base
+  - nginx
+  - auditfrontend

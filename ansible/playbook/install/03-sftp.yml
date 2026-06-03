@@ -1,0 +1,6 @@
+- hosts: 
+  - sftp
+  roles:
+  #- prepare/variables
+  #- prepare/base
+  - sftp

@@ -1,0 +1,34 @@
+#!/bin/bash
+# 由 regen_systemd_unit_file / system_ctl 引用，回显统一在 public.sh
+cat > $SERVICE_FILE <<-EOF
+[Unit]
+Description=MinIO
+Documentation=https://docs.min.io
+Wants=network-online.target
+After=network-online.target
+AssertFileIsExecutable=${LIB_DIR_MAIN}/minio
+
+[Service]
+Type=forking
+User=$USER_NAME
+Group=$GROUP_NAME
+
+ExecStart=/bin/bash ${LIB_DIR_MAIN}/start.sh
+
+# Let systemd restart this service always
+Restart=always
+
+# Specifies the maximum file descriptor number that can be opened by this process
+LimitNOFILE=1048576
+
+# Specifies the maximum number of threads this process can create
+TasksMax=infinity
+
+# Disable timeout logic and wait until process is stopped
+TimeoutStopSec=infinity
+SendSIGKILL=no
+
+[Install]
+WantedBy=multi-user.target
+EOF
+

@@ -1,0 +1,58 @@
+{
+  "index_patterns":["*"],
+  "order": 0,
+  "settings": {
+    "index" : {      
+	  "number_of_shards": 1,
+      "number_of_replicas": 1,
+      "refresh_interval": "5s",
+	  "max_result_window": 1000000,
+	  "translog":{
+		"sync_interval": "30s",
+		"durability": "async"
+	  }
+    }
+  },
+  "mappings": {
+    "doc": {
+      "_all": {
+        "enabled": false
+      },
+      "numeric_detection": false,
+      "date_detection": false,
+      "dynamic_templates": [
+        {
+          "string_fields": {
+            "match": "*",
+            "match_mapping_type": "string",
+            "mapping": {
+              "type": "keyword"
+            }
+          }
+        }
+      ],
+      "properties": {
+		"rawLog": {
+          "type": "text",
+          "fields": {
+              "keyword": {
+			    "ignore_above":32765,
+                "type": "keyword"
+            }
+          }
+        },
+        "match_all": {
+          "type": "text",
+          "analyzer": "ik_max_word",
+          "search_analyzer": "ik_max_word",
+          "fields": {
+              "keyword": {
+			    "ignore_above":32765,
+                "type": "keyword"
+            }
+          }
+        }
+      }       
+    }
+  }
+}

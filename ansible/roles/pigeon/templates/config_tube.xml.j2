@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<config>
+  <!-- channel request method -->
+  <soapserver ip="{{ current_host_ip }}" port="8890"/>
+  <!-- 短信下行的kafka地址以及topic-->
+  <kafkaserver brokers="{{ kafka_hosts }}" topic="{{ kafka_sms_topic }}" />
+</config>

@@ -1,0 +1,14 @@
+- hosts: 
+  - mysql4nacos
+  roles:
+  #- prepare/variables
+  #- prepare/base
+  #- mysql
+
+- hosts: 
+  - nacos
+  roles:
+  #- prepare/variables
+  #- prepare/base
+  #- jdk
+  - nacos

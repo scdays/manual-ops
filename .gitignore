@@ -1,0 +1,46 @@
+# maven ignore
+target/
+*.jar
+*.war
+*.zip
+*.tar
+*.tgz
+*.tar.gz
+*.xz
+*.rpm
+**/jar/*
+# eclipse ignore
+.myeclipse/
+.settings/
+.project
+.classpath
+
+# idea ignore
+.idea/
+*.ipr
+*.iml
+*.iws
+
+# temp ignore
+logs/
+bin/
+*.log
+*.cache
+*.diff
+*.patch
+*.tmp
+
+# system ignore
+.DS_Store
+Thumbs.db
+
+/target
+/target
+/target
+templates/backend_local/block/*
+templates/backend_local/source/*
+bin/*
+client/*
+.vscode/*
+
+*.csv

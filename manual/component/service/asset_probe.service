@@ -1,0 +1,30 @@
+#!/bin/bash
+ps -ef | grep mainIcmp.py | grep -v grep | awk '{print $2}' | xargs kill -9
+ps -ef | grep mainScan.py | grep -v grep | awk '{print $2}' | xargs kill -9
+ps -ef | grep mainSurvival.py | grep -v grep | awk '{print $2}' | xargs kill -9
+nohup python mainIcmp.py >main_icpm_log.log 2>&1 &
+nohup python mainScan.py >main_scan_log.log 2>&1 &
+nohup python mainSurvival.py >main_survival_log.log 2>&1 &
+ps -ef | grep mainIcmp.py | grep -v grep
+ps -ef | grep mainScan.py | grep -v grep
+ps -ef | grep mainSurvival.py | grep -v grep
+
+
+
+[Unit]
+Description=ASSET PROBE
+Documentation=https://vul.org
+Wants=network-online.target
+After=network-online.target
+AssertFileIsExecutable=${LIB_DIR_MAIN}/start.sh
+
+[Service]
+Type=forking
+User=$USER_NAME
+Group=$GROUP_NAME
+
+ExecStart=/bin/bash ${LIB_DIR_MAIN}/start.sh
+ExecStop=/bin/bash ${LIB_DIR_MAIN}/stop.sh
+
+[Install]
+WantedBy=multi-user.target

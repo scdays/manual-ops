@@ -1,0 +1,27 @@
+! Configuration File for keepalived
+global_defs {
+   router_id keepalivedha_2
+}
+vrrp_sync_group VG_2 {
+    group {
+        VI_2
+    }
+}
+vrrp_instance VI_2 {
+    state {{keepalived_role}}
+{%if keepalive_network_interface is undefined or keepalive_network_interface=='' %}
+    interface {{hostvars[inventory_hostname].ansible_default_ipv4.interface}}
+{%else%}
+    interface {{keepalive_network_interface}}
+{%endif%}
+    virtual_router_id 40
+    priority {{keepalive_priority}}
+    advert_int 1
+    authentication {
+        auth_type PASS
+        auth_pass password
+    }
+    virtual_ipaddress {
+        {{gateway_host}}
+    }
+}

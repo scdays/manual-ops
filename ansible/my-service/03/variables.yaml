@@ -1,0 +1,334 @@
+#-------------------------------------- 以下为基础信息配置 ------------------------------------;
+# 是否跳过节点物理资源校验
+skip_verify_node: false
+
+# 是否跳过前置服务校验
+skip_verify_serivce: true
+
+# 增加 /etc/hosts 映射记录，IP 配置为 kubeadm-ha 镜像运行的服务器的 IP
+custom_hosts: 
+  "192.168.1.1": 
+  - "yum.custom.local"
+
+# 自定义yum源，注意地址末尾 / 必须加上
+base_yum_repo: http://yum.custom.local:12480/yum/
+epel_yum_repo: http://yum.custom.local:12480/yum/
+
+#-------------------------------------- 以下为中间件基础信息配置 ------------------------------------;
+# redis
+redis_port: 6379
+redis_pass: 123456
+redis_encode_pass: "T1FYdlRoR3VHcWxQSFI5R0EvaTF0Zz09"
+
+# sftp配置
+upload_dir: /home
+sftp_username: vulner_sftp
+sftp_password: Ab123456
+# sftp_encode_password: "Vt5Aq9X63uc7Qyqac6jA5eIBE8ENi/alaqbQ6NyawLYzHzz52y05IOix4w4YGOqZIZzjkudBSHqgJvoQrjweDQ=="
+sftp_encode_password: "L2xhamRLSlZyalFZOUViVDc1T1pyZz09"
+
+# kafka集群信息
+kafka_port: 9092     #kafka集群业务端口
+kafka_hosts: >-
+  {%- set all_kafka = [] -%}
+  {%- set kafka_hosts = groups.zookeeper_kafka %}
+  {%- for node in kafka_hosts -%}
+    {% set kafka_ip = hostvars[node].ansible_host | default(hostvars[node].inventory_hostname) -%}
+    {% set _ = all_kafka.append("%s:%s" % (kafka_ip, kafka_port)) -%}
+  {%- endfor -%}
+  {%- set kafka_servers = all_kafka | join(',') -%}
+  {{ kafka_servers }}
+zookeeper_port: 2181
+zookeeper_hosts: >-
+  {% set all_zookeeper = [] -%}
+  {% set zookeeper_hosts = groups.zookeeper_kafka %}
+  {% for node in zookeeper_hosts -%}
+    {% set zookeeper_ip = hostvars[node].ansible_host | default(hostvars[node].inventory_hostname) -%}
+    {% set _ = all_zookeeper.append("%s:%s" % (zookeeper_ip, zookeeper_port)) -%}
+  {% endfor -%}
+  {% set zookeeper_servers = all_zookeeper | join(',') -%}
+  {{ zookeeper_servers }}
+
+# Nacos使用的MySql安装配置，如复用已有服务，需按已有信息进行配置
+# mysql_port端口号默认为3306，mysql_root_password管理员密码默认为m~MOm*jeasUi。
+# mysql相关配置均禁止修改，将影响堡垒机运行
+mysql_host: "{{ hostvars[groups['mysql4nacos'][0]]['ansible_host'] }}"
+mysql_port: 3306
+mysql_root_password: m~MOm*jeasUi
+
+# Nacos安装配置，如复用已有服务，需按已有信息进行配置
+nacos_host: "{{ hostvars[groups['nacos'][0]]['ansible_host'] }}"
+nacos_port: 8848
+backend_product: VULN
+
+# elasticsearch
+elasticsearch_http_port: 9200
+elasticsearch_port: 9300
+esuser_password: es#USER258 #es服务启动用户默认密码
+esuser_encode_password: "ZE92QzZKTldsSTdzaHFsclErc0pRZz09" #es服务启动用户默认密码对应密文
+elasticsearch_datastore_path: "/opt/elasticsearch-6.7.2"  #配置多个磁盘路径时用","间隔
+elasticsearch_jvm_Xms: 1g   #出厂应根据需要进行优化，一般为16g
+elasticsearch_jvm_Xmx: 1g   #出厂应根据需要进行优化，一般为16g
+
+# filink配置
+flink_rest_port: 6124                 #http访问端口（6123已占用，不能使用）
+flink_jobmanager_heap_size: 1024m
+flink_taskmanager_heap_size: 1024m    #当前服务器的内存的一半
+flink_taskmanager_numberOfTaskSlots: 4 #当前服务器的内核总数
+flink_parallelism_default: 1
+flink_user: flinkscript
+flink_password: es#USER258
+flinkr_encode_password: "ZE92QzZKTldsSTdzaHFsclErc0pRZz09"
+flink_dir: /opt
+
+# mino配置
+minio_port: 9000   
+minio_hosts: "{{ hostvars[groups['minio'][0]]['ansible_host'] }}"
+minio_access_key: admin
+minio_secret_key: 12345678
+
+# Postgres数据库4A业务
+;postgresql_host: "{{ hostvars[groups['postgre'][0]]['ansible_host'] }}"
+;postgresql_port: 5432
+;postgresql_user: postgres
+;postgresql_password: Ab123456
+;postgresql_encode_password: "j1DXxURCQZ4T5oSL/N4JFOmLDRdL7RtDRf8kNt46FUh0hLo+gIPcTQ0s936ZcM/USJ/wbr0pWaZaNddNPg11+w=="
+
+#-------------------------------------- 以下为堡垒机基础信息配置 ------------------------------------;
+# guacamole 配置信息 ---版本号配置
+guacamole_client_auth_version: 1.1.16 
+# ztgServer配置
+# 4A主账号与登录ts或者CPS的账号一致时不需要配置
+# ts域控账号前缀场景配置，如4A主账号为admin，而登录ts账号为4a_admin时配置为4A_，此为示例。
+ztgServer_xml_Uid: 
+# 特权登录配置：y-启用 n-不启用
+sshSever_xml_suLogin: y
+# 非管理账号su Root配置：y-启用 n-不启用
+sshSever_xml_suRoot: y
+# 跳转机配置：y-启用 n-不启用
+sshSever_xml_ifJump: y
+# 开启操作日志缓冲请在开发指导下开启，防止日志丢失：1-开启kafka方式发送日志   0-关闭kafka发送日志
+# 仅开启kafka发送时需要配置exsetting_xml_audit和exsetting_xml_db为kafka所在服务器主机名
+exsetting_xml_Ifkafka: 1
+exsetting_xml_IfRestful: 0
+exsetting_xml_SessionType: 1
+exsetting_xml_Format: avro
+exsetting_xml_audit: 
+exsetting_xml_db: 
+# 集群对外服务的虚拟IP地址
+ztgserver_virtual_ipaddress: 172.16.4.136
+
+# waudit_log堡垒机审计
+audit_log_ip: "{{ hostvars[groups['waudit_log'][0]]['ansible_host'] }}"
+
+# waudit_sms短信网关
+audit_sms_ip: "{{ hostvars[groups['waudit_sms'][0]]['ansible_host'] }}"
+# validsenderidlength允许接入系统-id长度（该长度不能大于4）且应当与validsender_id字符长度匹配
+validsenderidlength: 2
+validsender_id: 1001
+# 短信中心的ip地址
+cmpp_ismg: 172.16.4.180
+# 短信中心的端口
+cmpp_port: 7890
+# 短信中心访问用户名
+cmpp_spid: 908745
+# 短信中心访问密码
+cmpp_sppwd: 908745
+# 短信服务号码
+cmpp_sn: 10658448
+#访问短信服务的模块和IP名称，JSON个是KEY是服务模块名称，VALUE是模块名称对应的IP地址，即此IP可以访问短信服务
+cmpp_allow_ip:
+- "jinku": "172.16.4.180"
+- "portal": "172.16.2.22"
+
+#-------------------------------------- 以下为后端基本信息配置 ------------------------------------;
+# 后端安装包存放路径，该路径为ansible控制端所在服务器路径，文件包括服务配置yml模板和服务jar包，格式样例如下：
+# /opt/backend_local/
+# ├── dsms-analysis-unit-3.0.jar
+# └── dsms-command-center-3.0.jar
+# 后台使用数据库名
+postgresql_dbname: 4a_db
+#后端安装包控制机存放路径
+backend_local: /opt/backend_local
+#后端安装包远程存放路径
+backend_remote: /opt/backend
+# 后端微服务环境变量
+# backend_vars:                    为后端微服务变量标识，不能改动
+#   backend_morningglory:          为该服务inventory.ini内后端服务组名称，注意'-'需变为'_'
+#     release_version:             必填，为该服务版本号
+#     jvm_arg:                     必填，为该服务启动JVM参数
+#     jar_arg:                     选填，为该服务启动时自定义参数
+backend_vars:
+  #arth
+  backend_morningglory:
+    release_version: "3.0-SNAPSHOT"
+    jvm_arg: "-Xms2048m -Xmx2048m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_clover:
+    release_version: "3.0.4"
+    jvm_arg: "-Xms1024m -Xmx1024m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_dionaea_service:
+    release_version: "3.0.1"
+    jvm_arg: "-Xms1024m -Xmx1024m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_mint:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_taxus_platform:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  # asset
+  backend_inbox_model:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_service_monitor:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_asset_atom:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_asset_view:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_asset_brace:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_asset_warn:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_chart_operation_model:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_form_model:
+    release_version: "3.0"
+    jvm_arg: "-Xms1024m -Xmx1024m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_search_model:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_threat_model:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_alarm_model:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_webservice:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_vuln_model:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_asset_brain:
+    release_version: "3.0"
+    jvm_arg: "-Xms1024m -Xmx1024m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_asset_detection:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_vuln_prioritization_tech:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_vuln_verification_vpt:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_emer_model:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_interface_model:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_vuln_task_center:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_asset_pool:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+  backend_platform_model:
+    release_version: "3.0"
+    jvm_arg: "-Xms512m -Xmx512m -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512m"
+
+##后台服务网关配置
+# 后端微服务网关地址，分为三种场景：
+# F5硬负载时配置F5设备IP地址；
+# Nignx软负载时配置Nginx虚IP地址；
+# 单节点无负载时配置示例内容即可。示例："{{ hostvars[groups['backend-morningglory'][0]]['ansible_host'] }}"
+# gateway_host: "{{ hostvars[groups['gateway-nginx-loadbalance'][0]]['ansible_host'] }}"
+gateway_host: "{{ hostvars[groups['backend-morningglory'][0]]['ansible_host'] }}"
+gateway_port: 7000
+
+#-------------------------------------- 以下为后端Nacos业务信息配置 ------------------------------------;
+#密钥配置
+crypto_aes: AES                                 
+crypto_key: eWxtZkRseFhLcm04Skc0OWdGYlUwUT09
+#-------------------------------------- 以下为4A前端基本信息配置 ------------------------------------;
+# 前端包控制机存放路径
+frontend_local: /opt/frontend_local
+# 前端包远程存放路径
+frontend_remote: /opt/frontend
+##负载均衡配置
+#前端负载均衡地址（F5虚IP或Nginx负载虚IP，如前端单节点或无负载则必须为空）
+frontend_loadbalance_ip: ""
+frontend_loadbalance_portal_port: 8888
+frontend_loadbalance_manage_port: 8889
+
+##前端业务配置
+# other暴露服务端口
+frontend_other_port: 20000
+# portal暴露服务端口
+frontend_portal_port: 20201
+# 管理中心暴露服务端口
+frontend_manage_port: 20202
+# 系统标题
+APP_TITLE: 漏洞安全管理平台
+# 登录页的运维电话，不需要则默认即可
+APP_PHONE: 
+# 省份简写信息（联系产品线获取）
+APP_PROVINCE: hlj
+# 是http请求还是https请求，true(http)/false(https)
+APP_HTTPREQUEST: "true"
+# 登录页面提示信息，标语等，不需要可配成''
+APP_MESSAGE: 
+# 登录页面滚动标语，不需要可配成''，与运维电话互斥，不要同时配置
+APP_MESSAGE_ROLL: 
+# 登录页面底部版权信息
+APP_COPYRIGHT:
+# 集中化4A地址 最后面的/必须加上 例如: https://test.test.com/
+APP_CENTRALIZED_URL: "https://test.test.com/"
+
+#-------------------------------------- 以下为智能审计前端基本信息配置 ------------------------------------;
+
+##审计前端业务配置---除了端口其他和4A的配置相同
+# other暴露服务端口
+audit_frontend_other_port: 30000
+# 审计服务页面暴露端口
+audit_frontend_manage_port: 30308
+
+#-------------------------------------- 以下为资产平台前端基本信息配置 ------------------------------------;
+
+# 前端管理地址拦截配置
+nginx_location_reverse_proxy_http: jwt|clover|mint|dionaea-service|taxus-platform|inbox-model|service-monitor|asset-warn|asset-atom|form-model|chart-operation-model|platform-model|asset-brace|search-model|threat-model|alarm-model|asset-view|asset-pool|webservice|vuln-model|asset-brain|asset-detection|vuln-prioritization-tech|vuln-verification-vpt|emer-model|interface-model|vuln-task-center|file-sharing-center
+
+nginx_location_reverse_proxy_http_upgrade: emer-model/websocket|alarm-model/websocket|inbox-model/websocket
+frontend_static_files_location: system|components|basic|vulnerability|infoAssets|networkMapping|threatIntelligence|riskWarning|maintain|portraitretrieval|other|collect|pearFront|leak|oneClick|mail|chart|topology|assetLeak|taxus
+es_index_range: asset*,fingerprint*,task*,risk*,vuln*,storage*
+es_platform_overview_index_range: asset*,fingerprint*,task*,risk*,vuln*,storage*
+frontend_package_name: page_03.tar.gz
+# asset_detection elasticsearch
+aaaa_es_host: 172.16.5.2
+aaaa_es_http_port: 9200
+aaaa_es_enable: true
+system_log_forward_url: http://127.0.0.1:8080/log/add
+resourcegroup_candelete_check_url: http://platform-model/res/delete/check
+
+# asset_detection sftp
+asset_detection_flow_sftp_host: 192.168.1.1
+asset_detection_flow_sftp_port: 22
+asset_detection_flow_sftp_username: vulner_sftp
+asset_detection_flow_sftp_password: Ab123456
+asset_detection_flow_sftp_dir: /home
+
+java_agent_dionaea_service_policy: dionaea-policy-agent-3.0.tar.gz
+
+interface_kayle_url: xxx
+kayle_assettypemark: xxxxx
+
+APP_PLATFORM: tietong_nologo
+APP_LOGINMODE: ZhhAndYzm
+APP_YJCZ: 'http://172.16.3.230:13012/plugging'
+APP_WEBTERMINAL: 'http://172.16.3.29:8888/'

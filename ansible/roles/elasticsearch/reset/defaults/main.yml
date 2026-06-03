@@ -1,0 +1,2 @@
+elasticsearch_version: "6.7.2"
+elasticsearch_dir: /opt

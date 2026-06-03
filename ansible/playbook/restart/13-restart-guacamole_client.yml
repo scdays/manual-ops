@@ -1,0 +1,8 @@
+# guacamole_client 节点重启
+
+- hosts:
+  - guacamole_client
+  roles:
+  - prepare/variables
+  - guacamole/client/restart
+  - haproxy/restart

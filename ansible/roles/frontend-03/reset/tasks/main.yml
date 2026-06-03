@@ -1,0 +1,4 @@
+- name: 删除前端目录
+  file: 
+    name: "{{ frontend_remote }}"
+    state: absent

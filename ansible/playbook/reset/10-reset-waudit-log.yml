@@ -1,0 +1,28 @@
+# 所有节点卸载安装
+- hosts: 
+  - waudit_log
+  vars_prompt:
+    name: "reset_confirmation"
+    prompt: "确认要重置安装节点吗? 输入“yes”确认重置。"
+    default: "no"
+    private: no
+  pre_tasks:
+    - name: 重置确认
+      fail:
+        msg: "重置确认失败，取消重置节点操作。"
+      when: reset_confirmation != "yes"
+  roles:
+  - prepare/variables
+  - reset
+
+# waudit-log
+- hosts:
+  - waudit_log
+  roles:
+  - prepare/variables
+  - waudit/grpc2kafka/reset
+  - waudit/nginx/reset
+  - waudit/sqlrelay/reset
+  - waudit/mysql/reset
+  - waudit/bay/reset
+  - waudit/depends/reset

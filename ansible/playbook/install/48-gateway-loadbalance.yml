@@ -1,0 +1,10 @@
+- hosts: 
+  - gateway-nginx-loadbalance
+  vars:
+    - loadbalace_type: gateway_loadbalance #前端项目和网关服务都需要部署nginx，但是配置文件模板不同。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - keepalived
+  - nginx
+  - loadbalance

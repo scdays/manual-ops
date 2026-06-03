@@ -1,0 +1,168 @@
+- hosts: 
+  - backend-morningglory
+  gather_facts: no
+  tags: backend-morningglory
+  vars:
+    - jar_type: backend-morningglory 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-clover
+  gather_facts: no
+  tags: backend-clover
+  vars:
+    - jar_type: backend-clover 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-dionaea-service
+  gather_facts: no
+  tags: backend-dionaea-service
+  vars:
+    - jar_type: backend-dionaea-service 
+  roles:
+  - backend-dionaea/nacos
+- hosts: 
+  - backend-mint
+  gather_facts: no
+  tags: backend-mint
+  vars:
+    - jar_type: backend-mint 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-taxus-platform
+  gather_facts: no
+  tags: backend-taxus-platform
+  vars:
+    - jar_type: backend-taxus-platform 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-inbox-model
+  gather_facts: no
+  tags: backend-inbox-model
+  vars:
+    - jar_type: backend-inbox-model 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-service-monitor
+  gather_facts: no
+  tags: backend-service-monitor
+  vars:
+    - jar_type: backend-service-monitor 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-asset-atom
+  gather_facts: no
+  tags: backend-asset-atom
+  vars:
+    - jar_type: backend-asset-atom 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-asset-view
+  gather_facts: no
+  tags: backend-asset-view
+  vars:
+    - jar_type: backend-asset-view 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-asset-brace
+  gather_facts: no
+  tags: backend-asset-brace
+  vars:
+    - jar_type: backend-asset-brace 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-asset-warn
+  gather_facts: no
+  tags: backend-asset-warn
+  vars:
+    - jar_type: backend-asset-warn 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-chart-operation-model
+  gather_facts: no
+  tags: backend-chart-operation-model
+  vars:
+    - jar_type: backend-chart-operation-model 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-form-model
+  gather_facts: no
+  tags: backend-form-model
+  vars:
+    - jar_type: backend-form-model 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-search-model
+  gather_facts: no
+  tags: backend-search-model
+  vars:
+    - jar_type: backend-search-model 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-threat-model
+  gather_facts: no
+  tags: backend-threat-model
+  vars:
+    - jar_type: backend-threat-model 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-alarm-model
+  gather_facts: no
+  tags: backend-alarm-model
+  vars:
+    - jar_type: backend-alarm-model 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-vuln-model
+  gather_facts: no
+  tags: backend-vuln-model
+  vars:
+    - jar_type: backend-vuln-model 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-asset-brain
+  gather_facts: no
+  tags: backend-asset-brain
+  vars:
+    - jar_type: backend-asset-brain 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts: 
+  - backend-asset-detection
+  gather_facts: no
+  tags: backend-asset-detection
+  vars:
+    - jar_type: backend-asset-detection 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts:
+  - backend-platform-model
+  gather_facts: no
+  tags: backend-platform-model
+  vars:
+    - jar_type: backend-platform-model 
+  roles:
+  - backend-{{depart}}/nacos
+- hosts:
+  - backend-asset-pool
+  gather_facts: no
+  tags: backend-asset-pool
+  vars:
+    - jar_type: backend-asset-pool 
+  roles:
+  - backend-{{depart}}/nacos

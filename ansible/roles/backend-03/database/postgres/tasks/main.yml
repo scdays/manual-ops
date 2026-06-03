@@ -1,0 +1,24 @@
+- block:
+  - name: 创建 {{ postgresql_dbname }} 数据库
+    postgresql_db:
+      name: "{{ postgresql_dbname }}"
+      encoding: UTF-8
+      login_host: "{{ postgresql_host }}"
+      login_port: "{{ postgresql_port }}"
+      login_user: "postgres"
+      login_password: "{{ postgresql_password }}"
+      state: present
+
+  - name: 创建数据库连接用户
+    postgresql_user:
+      name: "{{ postgresql_user }}"
+      password: "{{ postgresql_password }}"
+      db: "{{ postgresql_dbname }}"
+      login_host: "{{ postgresql_host }}"
+      login_port: "{{ postgresql_port }}"
+      login_user: "postgres"
+      login_password: "{{ postgresql_password }}"
+      priv: "CONNECT/ALL"
+      state: present
+  delegate_to: localhost
+  run_once: yes

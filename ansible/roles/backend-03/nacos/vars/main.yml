@@ -1,0 +1,198 @@
+redis_vuln: >-
+  {%- for node in groups['redis'] -%}
+  {%- if hostvars[node].scope=='vuln' -%}
+  {{hostvars[node].ansible_host}}
+  {%- endif -%}
+  {%- endfor -%}
+
+redis_portal: >-
+  {%- for node in groups['redis'] -%}
+  {%- if hostvars[node].scope=='portal' -%}
+  {{hostvars[node].ansible_host}}
+  {%- endif -%}
+  {%- endfor -%}
+
+redis_audit: >-
+  {%- for node in groups['redis'] -%}
+  {%- if hostvars[node].scope=='audit' -%}
+  {{hostvars[node].ansible_host}}
+  {%- endif -%}
+  {%- endfor -%}
+
+redis_ztgserver: >-
+  {%- for node in groups['redis'] -%}
+  {%- if hostvars[node].scope=='ztgserver' -%}
+  {{hostvars[node].ansible_host}}
+  {%- endif -%}
+  {%- endfor -%}
+
+elasticsearch_cluster: >-
+  {%- set all_es = [] -%}
+  {%- set es_hosts = groups.elasticsearch %}
+  {%- for node in es_hosts -%}
+    {% set es_ip = hostvars[node].ansible_host | default(hostvars[node].inventory_hostname) -%}
+    {% set _ = all_es.append("%s:%s" % (es_ip, elasticsearch_http_port)) -%}
+  {%- endfor -%}
+  {%- set es_servers = all_es | join(',') -%}
+  {{ es_servers }}
+
+independent_elasticsearch_cluster: >-
+  {%- set ide_all_es = [] -%}
+  {%- set ide_es_hosts = groups.independent_elasticsearch %}
+  {%- for node in ide_es_hosts -%}
+    {% set ide_es_ip = hostvars[node].ansible_host | default(hostvars[node].inventory_hostname) -%}
+    {% set _ = ide_all_es.append("%s:%s" % (ide_es_ip, elasticsearch_http_port)) -%}
+  {%- endfor -%}
+  {%- set ide_es_servers = ide_all_es | join(',') -%}
+  {{ ide_es_servers }}
+
+es_host : >-
+  {%- if groups['elasticsearch'] | length > 0 -%}
+  {{ hostvars[groups['elasticsearch'][0]]['ansible_host'] }}
+  {%- endif-%}
+
+es_port : >-
+  {%- if groups['elasticsearch'] | length > 0 -%}
+  {{ hostvars[groups['elasticsearch'][0]]['ansible_port'] }}
+  {%- endif-%}
+
+independent_es_host : >-
+  {%- if groups['independent_elasticsearch'] | length > 0 -%}
+  {{ hostvars[groups['independent_elasticsearch'][0]]['ansible_host'] }}
+  {%- endif-%}
+
+independent_es_port : >-
+  {%- if groups['independent_elasticsearch'] | length > 0 -%}
+  {{ hostvars[groups['independent_elasticsearch'][0]]['ansible_port'] }}
+  {%- endif-%}
+
+flink_master_host : >-
+  {%- if groups['flink'] | length > 0 -%}
+  {{ hostvars[groups['flink'][0]]['ansible_host'] }}
+  {%- endif-%}
+
+flink_master_port : >-
+  {%- if groups['flink'] | length > 0 -%}
+  {{ hostvars[groups['flink'][0]]['ansible_port'] }}
+  {%- endif-%}
+
+independent_flink_master_host : >-
+  {%- if groups['independent_flink'] | length > 0 -%}
+  {{ hostvars[groups['independent_flink'][0]]['ansible_host'] }}
+  {%- endif-%}
+
+independent_flink_master_port : >-
+  {%- if groups['independent_flink'] | length > 0 -%}
+  {{ hostvars[groups['independent_flink'][0]]['ansible_port'] }}
+  {%- endif-%}
+
+
+sftp_host: "{{ hostvars[groups['sftp'][0]]['ansible_host'] }}"
+
+sftp_port: "{{ hostvars[groups['sftp'][0]]['ansible_port'] }}"
+
+APP_LOGIN_URL : >-
+  {%- if frontend_loadbalance_ip == '' -%}
+  {{ current_host_ip }}:{{ frontend_portal_port }}
+  {%- else -%}
+  {{ frontend_loadbalance_ip }}:{{frontend_loadbalance_portal_port}}
+  {%- endif-%}
+
+guacamole_client_haproxy : >-
+  {%- for node in groups['guacamole_client'] -%}
+  {%- if hostvars[node].haproxy==1 -%}
+  {{hostvars[node].ansible_host}}
+  {%- endif -%}
+  {%- endfor -%}
+
+################################# translate for manual #################################
+LOG_LEVEL: info
+## SERVICE VARIABLES
+# GLOBAL-ZOOKEEPER PORT
+ZOOKEEPER_PORT: "{{ zookeeper_port }}"
+# ZOOKEEPER HOST
+ZOOKEEPER_HOSTS: "{{ zookeeper_hosts }}"
+
+# GLOBAL-KAFKA HOST:PORT
+KAFKA_HOSTS: "{{ kafka_hosts }}"
+
+# GLOBAL-ELASTICSEARCH HTTP PORT
+ES_HTTP_PORT: "{{ elasticsearch_http_port }}"
+# GLOBAL-ELASTICSEARCH HTTP PORT
+ES_TCP_PORT: "{{ elasticsearch_port }}"
+
+# ELASTICSEARCH HOST
+ES_HOST: "{{ es_host }}"
+# ELASTICSEARCH INDEX RANGE
+ES_INDEX_RANGE: "{{ es_index_range }}"
+# ELASTICSEARCH PLATFORM
+ES_PLATFORM_OVERVIEW_INDEX_RANGE: "{{ es_platform_overview_index_range }}"
+
+# GLOBAL-REDIS PORT
+REDIS_PORT: "{{ redis_port }}"
+# GLOBAL-REDIS PASSWORD
+REDIS_PASSWORD: "{{ redis_pass }}"
+# GLOBAL-REDIS ENCODE PASSWORD
+REDIS_ENCODE_PASSWORD: "{{ redis_encode_pass }}"
+# REDIS HOST
+REDIS_HOST: "{{ redis_vuln }}"
+
+# MYSQL HOST
+MYSQL_HOST: "{{ mysql_host }}"
+# GLOBAL-MYSQL PORT
+MYSQL_PORT: "{{ mysql_port }}"
+# GLOBAL-MYSQL ROOT USER_NAME
+MYSQL_ROOT_USER_NAME: root
+# GLOBAL-MYSQL USER_NAME
+MYSQL_USER_NAME: "{{ MYSQL_ROOT_USER_NAME }}"
+# GLOBAL-MYSQL ROOT PASSWORD
+MYSQL_ROOT_PASSWORD: "{{ mysql_root_password }}"
+
+# GLOBAL-MINIO PORT
+MINIO_PORT: "{{ minio_port }}"
+# GLOBAL-MINIO ACCESS KEY
+MINIO_ACCESS_KEY: "{{ minio_access_key }}"
+# GLOBAL-MINIO SECRET KEY
+MINIO_SECRET_KEY: "{{ minio_secret_key }}"
+# MINIO HOST
+MINIO_HOSTS: "{{ minio_hosts }}"
+
+# GLOBAL-SFTP PORT
+SFTP_PORT: 22
+# GLOBAL-SFTP USER_NAME
+SFTP_USERNAME: "{{ sftp_username }}"
+# GLOBAL-SFTP PASSWORD
+SFTP_PASSWORD: "{{ sftp_password }}"
+# SFTP HOST
+SFTP_HOST: "{{ sftp_host }}"
+# SFTP UPLOAD DIR
+UPLOAD_DIR: "{{ upload_dir }}"
+
+# SERVER GATEWAY HOST
+GATEWAY_HOST: "{{ gateway_host }}"
+# SERVER GATEWAY PORT
+GATEWAY_PORT: "{{ gateway_port }}"
+
+# ENCODE TYPE
+CRYPTO_AES: "{{ crypto_aes }}"
+# ENCODE KEY
+CRYPTO_KEY: "{{ crypto_key }}"
+
+# 4A KAYLE URL
+INTERFACE_KAYLE_URL: "{{ interface_kayle_url }}"
+# 4A KAYLE ASSET TYPE MARK
+KAYLE_ASSETTYPEMARK: "{{ kayle_assettypemark }}"
+# RESOURCE CALLBACK URL
+RESOURCEGROUP_CANDELETE_CHECK_URL: "{{ resourcegroup_candelete_check_url }}"
+
+# AAAA INFO
+AAAA_ES_HOST: "{{ aaaa_es_host }}"
+AAAA_ES_HTTP_PORT: "{{ aaaa_es_http_port }}"
+AAAA_ES_ENABLE: "{{ aaaa_es_enable }}"
+ASSET_DETECTION_FLOW_SFTP_PORT: "{{ asset_detection_flow_sftp_port }}"
+ASSET_DETECTION_FLOW_SFTP_HOST: "{{ asset_detection_flow_sftp_host }}"
+ASSET_DETECTION_FLOW_SFTP_USERNAME: "{{ asset_detection_flow_sftp_username }}"
+ASSET_DETECTION_FLOW_SFTP_PASSWORD: "{{ asset_detection_flow_sftp_password }}"
+ASSET_DETECTION_FLOW_SFTP_DIR: "{{ asset_detection_flow_sftp_dir }}"
+AAAAAAA : "{{ aaaaaaa }}"
+################################# translate for manual #################################

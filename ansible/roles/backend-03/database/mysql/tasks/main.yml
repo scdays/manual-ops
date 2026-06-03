@@ -1,0 +1,40 @@
+- block:
+  - name: 安装依赖包
+    yum:
+      name: 
+      - mariadb
+      - mariadb-libs
+      - MySQL-python
+      state: present
+      enablerepo: base
+  - name: 检查数据库文件是否存在
+    stat: 
+      path: "{{ backend_local }}/mysql/{{ jar_type | regex_replace('backend-', '') | regex_replace('-', '_') }}.sql"
+    register: foo_status
+    with_items: "{{ jar_type }}"
+  - name: 创建{{ jar_type | regex_replace('backend-', '') | regex_replace('-', '_') }}数据库
+    mysql_db:
+      name: "{{ jar_type | regex_replace('backend-', '') | regex_replace('-', '_') }}"
+      login_host: "{{mysql_host}}"
+      login_port: "{{mysql_port}}"
+      login_user: "root"
+      login_password: "{{mysql_root_password}}"
+      encoding: utf8
+      state: present
+  - name: 创建临时目录/tmp/mysql/
+    shell: mkdir -p /tmp/mysql/
+  - name: 复制{{ jar_type | regex_replace('backend-', '') | regex_replace('-', '_') }}.sql文件到远端服务器
+    copy:
+      force: yes
+      src: "{{ backend_local }}/mysql/{{ jar_type | regex_replace('backend-', '') | regex_replace('-', '_') }}.sql"
+      dest: "/tmp/mysql/"
+  - name: 导入{{ jar_type | regex_replace('backend-', '') | regex_replace('-', '_') }}.sql文件
+    mysql_db:
+      name: "{{ jar_type | regex_replace('backend-', '') | regex_replace('-', '_') }}"
+      login_host: "{{mysql_host}}"
+      login_port: "{{mysql_port}}"
+      login_user: "root"
+      login_password: "{{mysql_root_password}}"
+      target: "/tmp/mysql/{{ jar_type | regex_replace('backend-', '') | regex_replace('-', '_') }}.sql"
+      state: import
+

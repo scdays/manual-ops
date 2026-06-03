@@ -1,0 +1,53 @@
+- name: 下载并解压 grpc2kafka 安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/waudit/{{ item.name }}"
+    dest: "{{ item.dest }}"
+    remote_src: yes
+  with_items:
+    - {name: "grpc2kafka_20210120.tar", dest: "/home/wauditer"}
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 更新 grpc2kafka 可执行文件
+  get_url: 
+    url: "http://yum.custom.local:12480/waudit/grpc2kafka" 
+    dest: /home/wauditer/grpc2kafka/bin/grpc2kafka
+    mode: "0755"
+    force: yes
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 修改 grpc2kafka 配置文件
+  template: 
+    src: "{{ item.name }}"
+    dest: "{{ item.dest }}"
+  with_items:
+    - {name: "grpc2kafka.xml.j2", dest: "/home/wauditer/depends/nginx/agentconf/grpc2kafka.xml"}
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 启动 grpc2kafka 服务
+  command: ./grpc2kafkad start
+  args:
+    chdir: /home/wauditer/grpc2kafka/bin
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 校验 grpc2kafka 运行状态
+  command: ./grpc2kafkad status
+  args:
+    chdir: /home/wauditer/grpc2kafka/bin
+  register: check_value
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+  failed_when: "'Running' not in check_value.stdout"

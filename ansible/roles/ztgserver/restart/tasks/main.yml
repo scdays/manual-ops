@@ -1,0 +1,10 @@
+- name: 停止 ztg-server 服务
+  shell: ./stop
+  args:
+    chdir: "{{ ztg_path }}/ztg"
+  ignore_errors: True
+
+- name: 启动 ztg-server 服务
+  shell: ./start
+  args:
+    chdir: "{{ ztg_path }}/ztg"

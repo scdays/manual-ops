@@ -1,0 +1,44 @@
+- name: 创建 guacamole-server 安装目录
+  file: 
+    path: "{{ guacamole_server_path }}/guacamoleServer"
+    mode: 0755
+    state: directory
+
+- name: 下载并解压 guacamole-server 安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/guacamole/server/{{item.src}}"
+    dest: "{{ guacamole_server_path }}/guacamoleServer"
+    remote_src: yes
+  with_items:
+    - {src: "bin.tgz"}
+    - {src: "lib.tgz"}
+    - {src: "lib64.tgz"}
+    - {src: "sbin.tgz"}
+
+- name: 写入 LD_LIBRARY_PATH 环境变量
+  lineinfile:
+    dest: /root/.bashrc
+    regexp: "^export LD_LIBRARY_PATH" 
+    line: "export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/lib/:/usr/local/lib64/:{{ guacamole_server_path }}/guacamoleServer/lib/:{{ guacamole_server_path }}/guacamoleServer/lib64/"
+
+- name: 重载 /root/.bashrc 文件
+  shell: source /root/.bashrc
+
+- name: 启动 guacamole-server 服务
+  command: ./guacd -b {{ hostvars[inventory_hostname].ansible_host }} -p /home/wauditer/guacd.pid -L debug
+  args:
+    chdir: "{{ guacamole_server_path }}/guacamoleServer/sbin"
+  become: true
+  become_method: su
+  become_user: wauditer
+
+- name: 检测 guacamole-server 进程状态
+  shell: ps -ef | grep guacd | grep -v grep |wc -l
+  register: check_value
+  failed_when: check_value.stdout|int == 0
+
+- name: 检测 guacamole-server 端口4822状态
+  wait_for:
+    host: "{{ current_host_ip }}"
+    port: 4822
+    timeout: 10

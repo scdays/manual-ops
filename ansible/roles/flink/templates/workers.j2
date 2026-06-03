@@ -1,0 +1,3 @@
+{%for node in groups['flink']%}
+{{ hostvars[node].ansible_host }}
+{%endfor%}

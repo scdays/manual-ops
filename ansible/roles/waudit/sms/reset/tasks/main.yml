@@ -1,0 +1,28 @@
+- name: 停止短信交换中心服务
+  command: ./SmsGatewayd stop
+  args:
+    chdir: /home/wauditer/SmsGateway/bin
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+  ignore_errors: True
+
+- name: 卸载SmsGateway-1.0.0.6-wauditer_20210527_el7.x86_64
+  command: rpm -e --nodeps "{{item.name}}"
+  ignore_errors: True
+  with_items:
+    - {name: "bay-devel-1.0.0.1-wauditer1.0_20201229.el7.x86_64"}
+    
+- name: 删除crontab维护任务配置信息
+  cron:
+    name: "{{item.name}}"
+    state: absent
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+  with_items:
+    - {name: "tongseccrontask1"}
+    - {name: "tongseccrontask2"}
+  ignore_errors: True

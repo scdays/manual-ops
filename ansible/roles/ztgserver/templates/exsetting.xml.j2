@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="GBK" ?>
+<setting>
+	<kafka>
+		<brokers>{{kafka_hosts}}</brokers>	
+			<session>session_log_topic</session>
+			<ope>op_log_topic</ope>
+		</topics>
+		<partition p="0"/>
+        <type>googlebuffer</type><!--json:googlebuffer-->
+	</kafka>
+	<policy>
+		<!--1 :redis , 2 :redis+webservice  ,3 : webservice -->
+		<type>4</type>
+			<redis ip="{{redis_ztgserver}}" port="{{ redis_port }}" pass="{{redis_pass}}" maxActive="20" cacheTime="20">
+			<protoScriptId>9532b51d2dc22908cf108ff8d5a7676536ac1d04</protoScriptId>
+			<resIdScriptId>{{redId.stdout}}</resIdScriptId>
+		</redis>
+		<CURLServer>
+			<url>https://192.168.0.111:8080/AuditScriptParser</url>
+		</CURLServer>
+	</policy>
+	<record>
+		<ifUseNgxServer>1</ifUseNgxServer>
+		<mode ifKafka="{{exsetting_xml_Ifkafka}}" ifRestful="{{exsetting_xml_IfRestful}}" sessionType="{{exsetting_xml_SessionType}}"></mode>
+		<format>{{exsetting_xml_Format}}</format><!--json/xml-->
+		<!--<rdpDvf>http://172.16.4.180:8081/auditlog/</rdpDvf>--><!--end with /-->
+	</record>
+	
+</setting>

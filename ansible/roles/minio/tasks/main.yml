@@ -1,0 +1,28 @@
+- name: 检测 MINIO 是否安装
+  shell: ps -ef|grep minio|grep -v grep|wc -l
+  register: minio_ps
+
+- block:
+  - name: 创建 MINIO 工作目录
+    file:
+      path: /opt/minio
+      state: directory
+  - name: 下载 MINIO 二进制文件
+    get_url:
+      url: "http://yum.custom.local:12480/minio.RELEASE.2021-01-05T05-22-38Z"
+      dest: /opt/minio/minio
+      mode: 755
+  - name: 安装 MINIO
+    shell: nohup ./minio server --address {{ current_host_ip }}:{{ minio_port }} /opt/minio/data > /opt/minio/minio.log 2>&1 &
+    args:
+      chdir: /opt/minio
+    environment:
+      MINIO_ACCESS_KEY: "{{ minio_access_key }}"
+      MINIO_SECRET_KEY: "{{ minio_secret_key }}"
+  - name: 检测 MINIO 安装结果
+    wait_for:
+      host: "{{ current_host_ip }}"
+      port: "{{ minio_port }}"
+      state: started
+      timeout: 60
+  when: minio_ps.stdout == "0"

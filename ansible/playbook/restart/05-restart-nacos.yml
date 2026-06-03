@@ -1,0 +1,6 @@
+# nacos 节点重启
+- hosts: 
+  - nacos
+  roles:
+  - prepare/variables
+  - nacos/restart

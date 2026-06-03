@@ -1,0 +1,27 @@
+- name: 查杀 postgre 进程
+  shell: kill -9 `ps -aux | grep postgres |grep -v grep| awk '{print $2}'`
+  ignore_errors: yes
+
+- name: 卸载 postgresql96 数据库
+  yum:
+    name: 
+    - postgresql96-server
+    - postgresql96-contrib
+    - postgresql96-libs
+    - postgresql96
+    state: absent
+    enablerepo: base
+
+- name: 删除 {{ postgresql_dir }} 安装目录
+  file: 
+    name: "{{ item }}"
+    state: absent
+  with_items:
+    - "{{ postgresql_dir }}"
+    - "/usr/pgsql-9.6"
+    - "/var/lib/pgsql/"
+
+- name: 删除 postgres 服务启动用户
+  user:
+    name: "postgres"
+    state: absent

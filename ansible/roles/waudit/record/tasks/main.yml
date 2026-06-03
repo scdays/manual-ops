@@ -1,0 +1,45 @@
+- name: 停止 Nignx 服务
+  command: nginx -s stop
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+  ignore_errors: True
+
+- name: 下发 Nignx 配置文件
+  template: 
+    src: "{{ item.name }}"
+    dest: "{{ item.dest }}"
+  with_items:
+    - {name: "nginx.conf.j2", dest: "/home/wauditer/depends/nginx/conf/nginx.conf"}
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'  
+
+- name: 下发 录像播放程序 配置文件
+  template: 
+    src: parse_rdp_record.pl.j2
+    dest: /home/wauditer/depends/nginx/perl/bin/parse_rdp_record.pl
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 启动 Nignx 服务
+  command: nginx
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 检测 nginx 进程状态
+  shell: ps -ef | grep nginx | grep -v grep |wc -l
+  register: check_value
+  failed_when: check_value.stdout|int < 12
+  
+- name: 检测 Nginx 8081端口状态
+  wait_for:
+    host: "{{ current_host_ip }}"
+    port: 8081
+    timeout: 10

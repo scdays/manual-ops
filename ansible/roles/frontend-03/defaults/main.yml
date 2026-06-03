@@ -1,0 +1,25 @@
+frontend_port: 15000      # 前端暴露服务端口
+frontend_package_name: page4A.gz # 前端文件压缩包名
+# 前端安装包存放路径，该路径为ansible控制端所在服务器路径（不允许修改），文件包括服务配置index.js、nginx配置模板以及服务zip包，格式样例如下：
+# /opt/frontend_local/
+# ├── page4a.tar.gz
+# ├── front_master_index.js.j2
+# ├── manage_master_index.js.j2
+# └── nginx.conf.j2
+# 前端包控制机存放路径
+frontend_local: /opt/frontend_local
+# 前端包远程存放路径
+frontend_remote: /opt/frontend
+
+# 业支还是网管 业支为"",网管配置province:省,region:大区
+APP_PLATTYPE: region
+# 是否开启金库 true/false
+APP_TREASURY_SWITCH: "false"
+# 插件版本,old/new,old单点登录时有宽度，new单点登录时没有配置
+APP_PLUGIN_VERSION: "new"
+# 是否开启插件检测 true/false
+APP_DETECTION_PLUGIN: "false"
+# 登录后跳转地址
+APP_HOME_URL: /home
+# 水印配置 例如：'水印标识'注意需要单引号，默认null不开启
+APP_WATERMARK: null

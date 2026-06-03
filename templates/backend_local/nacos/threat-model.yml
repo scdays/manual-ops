@@ -1,0 +1,123 @@
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 3000
+        readTimeout: 300000
+ribbon: 
+  MaxAutoRetries: 0
+  MaxAutoRetriesNextServer: 0
+management:
+  endpoints:
+    enabled-by-default: false
+spring:
+  autoconfigure:
+    exclude: 
+    - com.botany.spore.core.config.Swagger2Config
+    - com.botany.spore.core.config.DruidStatViewConfig
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  cloud:
+    inetutils:
+      preferred-networks: {{ PREFERRED_NETWORKS }}
+      ignored-interfaces: {{ IGORED_INTERFACES }}
+  redis:
+    database: {{ REDIS_DB_ASSET }}
+    host: {{ REDIS_HOST }}
+    port: {{ REDIS_PORT }}
+    password: {{ REDIS_PASSWORD }}
+    enable: true
+  es:
+    clusterName: {{ ES_CLUSTER_NAME }}
+    clusterHosts: {{ ES_HOST }}
+    port: {{ ES_HTTP_PORT }}
+    indexRange: {{ ES_INDEX_RANGE }}
+    enable: true
+  datasource:
+    dynamic:
+      druid:
+        initial-size: 3
+        max-active: 5
+        min-idle: 1
+        max-wait: 60000
+        validation-query: SELECT 'x'
+        time-between-eviction-runs-millis: 60000
+        min-evictable-idle-time-millis: 300000
+        test-while-idle: true
+        test-on-borrow: true
+        test-on-return: true
+        pool-prepared-statements: true
+        max-pool-prepared-statement-per-connection-size: 50
+        filters: stat,wall,slf4j
+        wall:
+          noneBaseStatementAllow: true
+          strictSyntaxCheck: false
+          functionCheck: false
+          dir: META-INF/druid/wall/mysql
+        stat:
+          merge-sql: false
+          log-slow-sql: true
+          slow-sql-millis: 10000
+        slf4j:
+          statementExecutableSqlLogEnable: true
+        stat-view-servlet:
+          enabled: false
+          url-pattern: '/*'
+        web-stat-filter:
+          enabled: true
+      primary: master
+      strict: false
+      datasource:
+        master:
+          url: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/threat_model?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          username: {{ MYSQL_MASTER_USERNAME }}
+          password: {{ MYSQL_MASTER_PASSWORD }}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+        slave_1:
+          url: jdbc:mysql://{{ MYSQL_SLAVE_HOST }}:{{ MYSQL_SLAVE_PORT }}/threat_model?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          username: {{ MYSQL_SLAVE_USERNAME }}
+          password: {{ MYSQL_SLAVE_PASSWORD }}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          druid:
+            validation-query: SELECT 'x'
+            wall:
+              dir: META-INF/druid/wall/mysql
+mybatis-plus:
+  mapperLocations: classpath*:/mapper/*.xml
+  configuration:
+    mapUnderscoreToCamelCase: true
+  global-config: 
+    db-config: 
+      select-strategy: not_empty
+common:
+  page:
+    current: pageNo
+    size: pageSize
+    total: totalCount
+    records: data
+    pages: totalPage
+  data:
+    type: mysql
+    dir: db/${common.data.type}
+    init:
+      enable: false
+      files: init-data.xlsx
+  crypto:
+    type: {{ CRYPTO_AES }}
+    key: {{ CRYPTO_KEY }}
+  druid:
+    username: {{ DRUID_USERNAME }}
+    password: {{ DRUID_PASSWORD }}
+  token.duration: 5
+  system-log:
+    persistence: 0
+    forward-url: http://127.0.0.1:8080/log/add
+logging:
+  level:
+    com.mvtech.threat: {{ LOG_LEVEL }}
+resourcegroup:
+    candelete:
+        check:
+            url: http://ast-manager/ast/check_can_del
+

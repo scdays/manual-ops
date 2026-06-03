@@ -1,0 +1,76 @@
+- name: 自动配置interface信息
+  debug:
+    msg: "keepalive_network_interface={{hostvars[inventory_hostname].ansible_default_ipv4.interface}}，请核查是否正确！"
+  when: keepalive_network_interface is undefined or keepalive_network_interface==''
+
+- block:
+  - name: 下发 keepalived.conf 配置文件
+    template: 
+      src: front_keepalived.conf.j2
+      dest: /etc/keepalived/keepalived.conf
+
+  - name: 初始化 nignx 配置文件
+    template:
+      src: front_nginx.conf.j2
+      dest: /etc/nginx/nginx.conf
+      owner: root
+      mode: 0644
+    register: configuration_result
+  when: loadbalace_type == 'front_loadbalance'
+
+- block:
+  - name: 下发 keepalived.conf 配置文件
+    template: 
+      src: audit_front_keepalived.conf.j2
+      dest: /etc/keepalived/keepalived.conf
+
+  - name: 初始化 nignx 配置文件
+    template:
+      src: audit_front_nginx.conf.j2
+      dest: /etc/nginx/nginx.conf
+      owner: root
+      mode: 0644
+    register: configuration_result
+  when: loadbalace_type == 'audit_front_loadbalance'
+
+- block:
+  - name: 下发 keepalived.conf 配置文件
+    template: 
+      src: gateway_keepalived.conf.j2
+      dest: /etc/keepalived/keepalived.conf
+
+  - name: 初始化 nignx 配置文件
+    template:
+      src: gateway_nginx.conf.j2
+      dest: /etc/nginx/nginx.conf
+      owner: root
+      mode: 0644
+    register: configuration_result
+  when: loadbalace_type == 'gateway_loadbalance'
+
+
+
+- name: 启动 keepalived 服务
+  systemd:
+    name: keepalived
+    state: started
+
+- name: 启动/重启 Nginx
+  service:
+    name: nginx
+    state: restarted
+    enabled: yes
+
+- name: 检测页面负载均衡 {{ frontend_loadbalance_ip }}端口{{ frontend_loadbalance_manage_port }}状态
+  wait_for:
+    host: "{{ frontend_loadbalance_ip }}"
+    port: "{{ frontend_loadbalance_manage_port }}"
+    timeout: 10 # 超时设置
+  when: loadbalace_type == 'front_loadbalance'
+
+- name: 检测网关负载均衡 {{ gateway_host }}端口{{ gateway_port }}状态
+  wait_for:
+    host: "{{ gateway_host }}"
+    port: "{{ gateway_port }}"
+    timeout: 10 # 超时设置
+  when: loadbalace_type == 'gateway_loadbalance'

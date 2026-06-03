@@ -1,0 +1,33 @@
+- name: 恢复 net.ipv4.ip_nonlocal_bind 系统内核
+  sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: absent
+    reload: yes
+  with_items:
+    - { name: 'net.ipv4.ip_nonlocal_bind', value: 1 }
+  when: haproxy=="1"
+
+- name: 检测 haproxy 安装状态
+  shell: rpm -qa|grep haproxy|wc -l
+  register: haproxy_installed
+
+- name: 停止 haproxy 服务
+  systemd:
+    name: haproxy
+    state: stopped
+  when: haproxy_installed.stdout != "0" and haproxy==1
+
+- name: 卸载 haproxy 软件包
+  yum: 
+    name: 
+    - haproxy
+    state: absent
+  when: haproxy_installed.stdout != "0" and haproxy==1
+
+- name: 删除安装文件
+  file: 
+    path: "{{ item.path }}"
+    state: absent
+  with_items:
+    - {path: "/etc/haproxy"}

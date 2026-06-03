@@ -1,0 +1,10 @@
+# 日志转发所有节点重启服务
+- hosts: 
+  - waudit_log
+  roles:
+  - prepare/variables
+  - waudit/mysql/restart
+  - waudit/sqlrelay/restart
+  - waudit/nginx/restart
+  - waudit/grpc2kafka/restart
+

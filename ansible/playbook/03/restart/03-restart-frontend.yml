@@ -1,0 +1,6 @@
+# 重启前端微应用
+- hosts: 
+  - frontend
+  gather_facts: no
+  roles:
+  - nginx/restart

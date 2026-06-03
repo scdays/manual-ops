@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<config>
+  <!-- channel request method -->
+  <smg ip="{{ cmpp_ismg }}" port="{{ cmpp_port }}" icpid="{{ cmpp_sn }}" pwd="{{ cmpp_sppwd }}" spid="{{ cmpp_spid }}" protocol="1" version="18"/>
+  <sms feetype="02" feecode="000000" recvStatus="1" />
+  <kafkaserver brokers="{{ kafka_hosts }}" topic="{{ kafka_sms_topic }}" resend_topic="{{ kafka_sms_resend_topic }}" groupid="{{ kafka_sms_groupid }}"/>
+  <smsupurls>
+    <restful url="http://{{ gateway_host }}:{{ gateway_port }}/warwick/warwick-sms/replySms" />
+    <websvc url="http://10.213.47.241:8080/bsbiam/services/BocoReiveiveSms" />
+  </smsupurls>
+</config>

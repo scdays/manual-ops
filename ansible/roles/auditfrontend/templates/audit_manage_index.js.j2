@@ -1,0 +1,59 @@
+/**
+ * 配置中所有属性设置则取配置文件中的配置，
+ * 如果不写对应的属性或者此属性为null，则使用原配置中的配置信息
+ * 不写对应的属性例如：
+ * 有三个属性
+ *  ① VUE_APP_API_BASE_URL
+ *  ② VUE_APP_COMPONENTS_URL
+ *  ③ VUE_APP_PHONE
+ * window['conf'] = {
+ *   VUE_APP_COMPONENTS_URL: null,
+ *   VUE_APP_PHONE: '111111111111',
+ * }
+ * 则默认使用当前配置文件中的配置属性只有 VUE_APP_PHONE
+ *
+ *
+ * ###################注意:#######################
+ * 所有配置信息除非是标注boolean类型用true或者false，
+ * VUE_APP_TREASURY_SWITCH: true
+ * 否则都需用引号例如: VUE_APP_PROVINCE："hubei"
+ * ###################注意:#######################
+ *
+ * 页面标题需要在index.html <title>这是修改标题的地方</title> 进行修改
+ **/
+window['conf'] = {
+  // ## 标题
+  VUE_APP_TITLE: '{{ APP_TITLE }}',
+  VUE_APP_SYSTEM_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/system', 
+  VUE_APP_DIONAEA_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/dionaea-front',
+  VUE_APP_ASSETS_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/v-assets-manage', 
+  VUE_APP_ACCOUNT_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/v-personnel-manage', 
+  VUE_APP_IAMSYSTEM_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/v-system-manage', 
+  VUE_APP_TREASURY_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/v-treasury-manage',
+  //## 公共组件地址
+  VUE_APP_COMPONENTS_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/components',
+  VUE_APP_AUDIT_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/v-audit-manage-c',
+  VUE_APP_TAXUS_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/taxus-front',
+  VUE_APP_MIMOSA_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/mimosa-front', 
+  //## 数据安全子工程
+  VUE_APP_DATA_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/data-manage',
+  VUE_APP_STRATEGY_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/data-strategy-monitoring',
+  VUE_APP_EVENT_URL: '//{{ current_host_ip }}:{{ audit_frontend_other_port }}/data-event-detection', 
+
+  //## 省份信息
+  VUE_APP_PROVINCE: '{{ APP_PROVINCE }}',
+  VUE_APP_IS_AUDIT: {{ APP_IS_AUDIT }},
+  //## 业支还是网管
+  VUE_APP_PLATTYPE: '{{ APP_PLATTYPE }}',
+  VUE_APP_TREASURY_SWITCH: {{ APP_TREASURY_SWITCH }},
+  //## portal跳转路径
+  VUE_APP_PORTAL_URL: '{{ AUDIT_APP_MANAGE_URL }}',
+  //## 退出登录时跳转的url
+  VUE_APP_LOGIN_URL: '{{ AUDIT_APP_MANAGE_URL }}', 
+  //## 监控系统url
+  VUE_APP_MONITOR_URL: '{{ current_host_ip }}:2345',
+  //## 资产MSG监控url
+  VUE_APP_ASSET_URL: '{{ current_host_ip }}:13000',
+  //## 是http请求还是https请求，true(http)/false(https)
+  VUE_APP_HTTPREQUEST: {{ APP_HTTPREQUEST }}
+}

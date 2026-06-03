@@ -1,0 +1,70 @@
+- block:
+  - name: 下发 libicu.rpm 补丁
+    copy:
+      src: "libicu-50.2-4.el7_7.x86_64.rpm"
+      dest: "/tmp"
+
+  - name: 安装 libicu.rpm 补丁
+    shell: rpm -ivh libicu-50.2-4.el7_7.x86_64.rpm
+    args:
+      chdir: "/tmp"  
+    ignore_errors: True
+  when:
+    - ansible_distribution == "CentOS" and ansible_distribution_version is version('7.9', '==')
+  
+- name: 下载并解压 nginx 安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/waudit/{{ item.name }}"
+    dest: "{{ item.dest }}"
+    remote_src: yes
+  with_items:
+    - {name: "nginx_20210120.tar", dest: "/home/wauditer/depends"}
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 创建存放录像的目录
+  file: 
+    path: /home/wauditer/datafiles/auditlog
+    state: directory
+    mode: 0777
+    owner: wauditer
+    group: wauditer
+    recurse: yes
+  when: nginx_type=="guacamole_server"
+
+- name: 修改 Nignx 配置文件
+  template: 
+    src: "{{ item.name }}"
+    dest: "{{ item.dest }}"
+  with_items:
+    - {name: "nginx.conf.j2", dest: "/home/wauditer/depends/nginx/conf/nginx.conf"}
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 启动 Nignx 服务
+  command: nginx
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+  
+- name: 校验 nginx 进程信息
+  shell: ps -ef | grep nginx | grep -v grep |wc -l
+  register: check_value
+  failed_when: check_value.stdout|int < 12
+
+- name: 校验 Nginx 运行状态
+  uri:
+    url: "http://www.nginx.waudit.config.cn:8080/CloudWaudit_PolicyFiles?agentconf=grpc2kafka"
+    method: PUT
+    body: "{{ test_mydb_url }}"
+    return_content: yes
+  register: this
+  until: this.status == 200
+  retries: 5 # 重试次数
+  delay: 5 # Every 5 seconds
+  failed_when: "'op_log_topic,session_log_topic,treasury_topic' not in this.content"

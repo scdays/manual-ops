@@ -1,0 +1,21 @@
+#!/bin/bash
+
+cat > $SERVICE_FILE <<-EOF
+[Unit]
+Description=Redis persistent key-value database
+After=network.target
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=$USER_NAME
+Group=$GROUP_NAME
+ExecStart=/usr/bin/redis-server /etc/redis.conf --supervised systemd
+ExecStop=/usr/libexec/redis-shutdown
+RuntimeDirectory=redis
+RuntimeDirectoryMode=0755
+
+[Install]
+WantedBy=multi-user.target
+EOF

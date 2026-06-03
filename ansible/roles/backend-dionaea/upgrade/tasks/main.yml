@@ -1,0 +1,136 @@
+- name: 查询历史运行进程
+  shell: "ps -ef | grep -v grep | grep -w {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar | awk '{print $2}'"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item'
+  - jar_type==item 
+  register: running_processes
+
+- name: 发送停止运行命令
+  shell: "kill {{ item }}"
+  with_items: "{{ running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list }}"
+
+- name: 等待30秒进程停止
+  wait_for:
+    path: "/proc/{{ item }}/status"
+    state: absent
+    timeout: 30
+  ignore_errors: yes
+  with_items: "{{ running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list }}"
+  register: killed_processes
+  when: running_processes.results | selectattr('item', 'match', '^backend-.*') | map(attribute='stdout_lines') | list | length > 0
+
+- name: 强制杀死未停止程序进程
+  shell: "kill -9 {{ item }}"
+  ignore_errors: yes
+  with_items: "{{ killed_processes.results | selectattr('failed', 'equalto', true) | map(attribute='item') | list }}"
+  when: killed_processes.results | selectattr('failed', 'equalto', true) | map(attribute='item') | list | length > 0
+
+- name: 检查服务包是否存在
+  stat: 
+    path: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar"
+  register: foo_stat
+  with_items: "{{ jar_type }}"
+
+# - debug:
+#     var: ansible_date_time.iso8601_basic_short | regex_replace('T', '')
+
+- name: 备份当前服务包
+  command: mv "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar" "/opt/backend/{{ item | regex_replace('backend-', '') }}/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}_{{ ansible_date_time.iso8601_basic_short | regex_replace('T', '') }}.jar"
+  with_items: "{{ jar_type }}"
+  when: 
+  - foo_stat.results[0].stat.exists
+
+- name: 下发新的服务包
+  copy:
+    src: "{{ backend_local }}/jar/{{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar"
+    dest: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}/"
+    remote_src: false
+  with_items: "{{ jar_type }}"
+  when:
+  - jar_type==item 
+
+- name: 下发新启动脚本
+  template:
+    src: "start.sh.j2"
+    dest: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}/start.sh"
+    owner: root
+    mode: 0755
+  with_items: "{{ jar_type }}"
+  when:
+  - jar_type==item 
+  
+- name: 检查'代理'服务包是否存在
+  stat: 
+    path: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}/{{ java_agent_dionaea_service_policy | regex_replace('tar.gz', 'jar') }}"
+  register: agent_jar_stat
+  with_items: "{{ jar_type }}"
+
+# - debug:
+#     var: ansible_date_time.iso8601_basic_short | regex_replace('T', '')
+
+- name: 备份当前'代理'服务包
+  command: mv "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}/{{ java_agent_dionaea_service_policy | regex_replace('tar.gz', 'jar') }}" "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}/{{ java_agent_dionaea_service_policy | regex_replace('tar.gz', 'jar') }}_{{ ansible_date_time.iso8601_basic_short | regex_replace('T', '') }}.jar"
+  with_items: "{{ jar_type }}"
+  when: 
+  - agent_jar_stat.results[0].stat.exists
+
+- name: 下发新的'代理'服务包
+  unarchive:
+    src: "{{ backend_local }}/jar/{{ java_agent_dionaea_service_policy }}"
+    dest: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}/"
+    remote_src: false
+  ignore_errors: yes
+  with_items: "{{ jar_type }}"
+  when:
+  - jar_type==item 
+
+- name: 再次检查'代理'服务包是否存在
+  stat: 
+    path: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}/{{ java_agent_dionaea_service_policy | regex_replace('tar.gz', 'jar') }}"
+  register: agent_jar_stat_next
+  with_items: "{{ jar_type }}"
+
+- name: 启动程序，使用代理, 不指定JAR ARGS
+  shell: "source /etc/profile && nohup java -jar -javaagent:{{ java_agent_dionaea_service_policy | regex_replace('tar.gz', 'jar') }} {{ backend_vars[item | regex_replace('-', '_')]['jvm_arg'] }} -Dspring.application.product={{ backend_product }} -Dspring.application.name={{ item | regex_replace('backend-', '') }} -Dspring.application.env={{ backend_env }} -Dspring.application.nacos={{ nacos_host }}:{{ nacos_port }} {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar &"
+  args:
+    chdir: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item' 
+  - jar_type==item 
+  - backend_vars[item | regex_replace('-', '_')]['jar_arg'] is undefined
+  - agent_jar_stat_next.results[0].stat.exists
+
+- name: 启动程序，使用代理
+  shell: "source /etc/profile && nohup java -jar -javaagent:{{ java_agent_dionaea_service_policy | regex_replace('tar.gz', 'jar') }}{{ backend_vars[item | regex_replace('-', '_')]['jvm_arg'] }} {{ backend_vars[item | regex_replace('-', '_')]['jar_arg'] }} -Dspring.application.product={{ backend_product }} -Dspring.application.name={{ item | regex_replace('backend-', '') }} -Dspring.application.env={{ backend_env }} -Dspring.application.nacos={{ nacos_host }}:{{ nacos_port }} {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar &"
+  args:
+    chdir: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item' 
+  - jar_type==item 
+  - backend_vars[item | regex_replace('-', '_')]['jar_arg'] is defined
+  - agent_jar_stat_next.results[0].stat.exists
+
+- name: 启动程序，不指定JAR ARGS
+  shell: "source /etc/profile && nohup java -jar {{ backend_vars[item | regex_replace('-', '_')]['jvm_arg'] }} -Dspring.application.product={{ backend_product }} -Dspring.application.name={{ item | regex_replace('backend-', '') }} -Dspring.application.env={{ backend_env }} -Dspring.application.nacos={{ nacos_host }}:{{ nacos_port }} {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar &"
+  args:
+    chdir: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item' 
+  - jar_type==item 
+  - backend_vars[item | regex_replace('-', '_')]['jar_arg'] is undefined
+  - agent_jar_stat_next.results[0].stat.exists == False
+
+- name: 启动程序
+  shell: "source /etc/profile && nohup java -jar {{ backend_vars[item | regex_replace('-', '_')]['jvm_arg'] }} {{ backend_vars[item | regex_replace('-', '_')]['jar_arg'] }} -Dspring.application.product={{ backend_product }} -Dspring.application.name={{ item | regex_replace('backend-', '') }} -Dspring.application.env={{ backend_env }} -Dspring.application.nacos={{ nacos_host }}:{{ nacos_port }} {{ item | regex_replace('backend-', '') }}-{{ backend_vars[item | regex_replace('-', '_')]['release_version'] }}.jar &"
+  args:
+    chdir: "{{ backend_remote }}/{{ item | regex_replace('backend-', '') }}"
+  with_items: "{{ jar_type }}"
+  when:
+  - '"backend-" in item' 
+  - jar_type==item 
+  - backend_vars[item | regex_replace('-', '_')]['jar_arg'] is defined
+  - agent_jar_stat_next.results[0].stat.exists == False

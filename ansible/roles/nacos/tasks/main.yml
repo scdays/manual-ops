@@ -1,0 +1,85 @@
+- name: 创建数据库
+  mysql_db:
+    name: nacosbotany
+    encoding: utf8mb4
+    login_host: "{{ mysql_host }}"
+    login_port: "{{ mysql_port }}"
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    state: present
+  delegate_to: "{{ groups['mysql4nacos'][0] }}"
+  run_once: true
+
+- name: 复制初始化数据脚本
+  template:
+    src: "nacos-mysql.sql.j2"
+    dest: "/tmp/nacos-mysql.sql"
+    owner: mysql
+    mode: 0644
+  delegate_to: "{{ groups['mysql4nacos'][0] }}"
+  run_once: true
+
+- name: 创建 {{ nacos_user }} 用户并授权
+  mysql_user:
+    name: "{{ nacos_user }}"
+    host: "{{ item }}"
+    priv: "nacosbotany.*:ALL,GRANT"
+    password: "{{ nacos_password }}"
+    state: present
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    login_unix_socket: /var/run/mysqld/mysqld.sock
+    sql_log_bin: false
+  loop:
+  - "%"
+  - localhost
+  delegate_to: "{{ groups['mysql4nacos'][0] }}"
+  run_once: true
+
+- name: 初始化 Nacos 数据库
+  mysql_db:
+    name: nacosbotany
+    login_user: "{{ nacos_user }}"
+    login_password: "{{ nacos_password }}"
+    login_unix_socket: /var/run/mysqld/mysqld.sock
+    state: import
+    target: /tmp/nacos-mysql.sql
+  environment:
+    PATH: /usr/local/mysql/bin:{{ ansible_facts.env.PATH }}
+  delegate_to: "{{ groups['mysql4nacos'][0] }}"
+  run_once: true
+
+- name: 下载并解压 Nacos 安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/nacos-server-{{ nacos_version }}.tar.gz"
+    dest: /opt/
+    remote_src: yes
+  register: nacos_unarchive
+
+- name: 生成 Nacos 配置
+  template:
+    src: "{{ item.name }}.j2"
+    dest: "{{ nacos_path }}/nacos/conf/{{ item.name }}"
+    owner: root
+    mode: 0644
+  with_items:
+    - {name: "application.properties"}
+    - {name: "cluster.conf"}
+
+- name: 删除 NACOS 临时安装文件
+  file: 
+    name: "{{ item }}"
+    state: absent
+  with_items:
+    - "/tmp/nacos-mysql.sql"
+
+- name: 启动 Nacos
+  shell: ./startup.sh
+  args:
+    chdir: "{{ nacos_path }}/nacos/bin"
+
+- name: 检测 Nacos 端口 {{ nacos_port }} 状态
+  wait_for:
+    port: "{{ nacos_port }}"
+    state: started
+    timeout: 60

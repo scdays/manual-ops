@@ -1,0 +1,60 @@
+/**
+ * 配置中所有属性设置则取配置文件中的配置，
+ * 如果不写对应的属性或者此属性为null，则使用原配置中的配置信息
+ * 不写对应的属性例如：
+ * 有三个属性
+ *  ① VUE_APP_API_BASE_URL
+ *  ② VUE_APP_COMPONENTS_URL
+ *  ③ VUE_APP_PHONE
+ * window['conf'] = {
+ *   VUE_APP_COMPONENTS_URL: null,
+ *   VUE_APP_PHONE: '111111111111',
+ * }
+ * 则默认使用当前配置文件中的配置属性只有 VUE_APP_PHONE
+ *
+ *
+ * ###################注意:#######################
+ * 所有配置信息除非是标注boolean类型用true或者false，
+ * VUE_APP_TREASURY_SWITCH: true
+ * 否则都需用引号例如: VUE_APP_PROVINCE："hubei"
+ * ###################注意:#######################
+ *
+ * 页面标题需要在index.html <title>这是修改标题的地方</title> 进行修改
+ **/
+window['conf'] = {
+  // ## 标题
+  VUE_APP_TITLE: '{{APP_TITLE}}',
+  // ## 公共组件地址
+  VUE_APP_COMPONENTS_URL: '//{{ current_host_ip }}:{{ frontend_other_port }}/components',
+  // ## 登录页的运维电话，不需要可配成''
+  VUE_APP_PHONE: '{{ APP_PHONE }}',
+  // ## 省份信息
+  VUE_APP_PROVINCE: '{{ APP_PROVINCE }}',
+  VUE_APP_IS_AUDIT: false,
+  // ## 业支还是网管 业支为"",网管配置province:省,region:大区
+  VUE_APP_PLATTYPE: '{{ APP_PLATTYPE }}',
+  // ## 是否开启金库 true/false
+  VUE_APP_TREASURY_SWITCH: {{ APP_TREASURY_SWITCH }},
+  // ## 插件版本,old/new,old单点登录时有宽度，new单点登录时没有配置
+  VUE_APP_PLUGIN_VERSION: '{{ APP_PLUGIN_VERSION }}',
+  // ## 是否开启插件检测 true/false
+  VUE_APP_DETECTION_PLUGIN: {{ APP_DETECTION_PLUGIN }},
+  // ## 管理中心跳转路径
+  VUE_APP_MANAGE_URL: '{{ APP_MANAGE_URL }}',
+  // ## 网关地址
+  VUE_APP_APIGATEWAY_URL: '{{ gateway_host }}:{{ gateway_port }}',
+  // ## 退出登录时跳转的url
+  VUE_APP_LOGIN_URL: '{{ APP_LOGIN_URL }}',
+  // ## 登录后跳转地址
+  VUE_APP_HOME_URL: '{{ APP_HOME_URL }}', 
+  // ## 是http请求还是https请求，true(http)/false(https)
+  VUE_APP_HTTPREQUEST: {{ APP_HTTPREQUEST }},
+  // ## 登录页面提示信息，标语等，不需要可配成''
+  VUE_APP_MESSAGE: '{{ APP_MESSAGE }}',
+  // ## 登录页面滚动标语，不需要可配成''，与运维电话互斥，不要同时配置
+  VUE_APP_MESSAGE_ROLL: '{{ APP_MESSAGE_ROLL }}',
+  // ## 登录页面底部版权信息
+  VUE_APP_COPYRIGHT: '{{ APP_COPYRIGHT }}',
+  // ## 集中化4A地址 最后面的/必须加上 例如: https://test.test.com/
+  VUE_APP_CENTRALIZED_URL: '{{ APP_CENTRALIZED_URL }}'
+}

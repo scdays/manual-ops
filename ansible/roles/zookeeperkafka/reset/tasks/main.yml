@@ -1,0 +1,19 @@
+# zookeeper卸载
+- name: 查杀 zookeeper 进程
+  shell: kill -9 `ps -aux | grep zookeeper |grep -v grep| awk '{print $2}'`
+  ignore_errors: yes
+
+- name: 删除 zookeeper 文件夹
+  file:
+    path: "{{ zookeeper_dir }}/zookeeper"
+    state: absent
+
+# kafka卸载
+- name: 查杀 kafka进程
+  shell: kill -9 `ps -aux | grep kafka |grep -v grep| awk '{print $2}'`
+  ignore_errors: yes
+
+- name: 删除 kafka 文件夹
+  file:
+    path: "{{ kafka_dir }}/kafka"
+    state: absent

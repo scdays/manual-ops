@@ -1,0 +1,47 @@
+- name: 修改 ssh_config 配置文件，注释已有配置
+  replace: 
+    dest: /etc/ssh/ssh_config 
+    regexp: "^StrictHostKeyChecking"
+    replace: "#StrictHostKeyChecking"
+    backup: yes
+
+- name: 修改 ssh_config 配置文件，关闭初次访问提示
+  blockinfile:
+    path: /etc/ssh/ssh_config
+    block: "StrictHostKeyChecking no"
+    marker: "#{mark} tong flink config"
+    backup: yes
+
+- name: 初始化 /etc/hosts
+  shell: rm -rf ~/.ssh/*
+
+- name: flink master节点公/私钥
+  shell: ssh-keygen -t rsa -b 2048 -P "" -f ~/.ssh/id_rsa
+
+- name: 拉取 flink master 公钥
+  fetch: 
+    src: ~/.ssh/id_rsa.pub 
+    dest: ~/.ssh/rsa/ 
+    force: yes
+
+- name: 分发公钥到 flink slave 节点
+  copy: 
+    src: ~/.ssh/rsa 
+    dest: ~/.ssh/ 
+    mode: 0644
+
+- name: 合并密钥
+  shell: cat ~/.ssh/rsa/*/root/.ssh/id_rsa.pub > ~/.ssh/authorized_keys
+
+- name: 添加known_hosts
+  shell:  "ssh-keyscan {{ item }} >> /root/.ssh/known_hosts"
+  with_items: "{{groups.flink}}"
+
+- name: 清理临时数据
+  shell: rm -rf  ~/.ssh/rsa && echo "结束"
+
+- name: 启动/重启 SSH&SFTP
+  systemd:
+    name: sshd
+    state: restarted
+    enabled: yes

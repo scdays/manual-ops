@@ -1,0 +1,175 @@
+#!/bin/bash
+#
+# tools-agent 遗留启动脚本 → /opt/backend/tools-agent/start.sh
+# - 本地配置：/opt/backend/tools-agent/config/application.yml（覆盖 JAR 内默认）
+# - 不注册 Nacos；随机启动：backend/legacy-enable.sh tools-agent --unit
+#
+
+JAR_FILE="lib/tools-agent-1.0.jar"
+JAR_MATCH="tools-agent-1.0.jar"
+
+# 部署根目录（与 start.sh 同目录，一般为 /opt/backend/tools-agent）
+if [ -z "${TOOLS_AGENT_ROOT:-}" ]; then
+  TOOLS_AGENT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
+CONFIG_FILE="${TOOLS_AGENT_ROOT}/config/application.yml"
+
+_find_pid() {
+  ps -ef 2>/dev/null | grep '[j]ava' | grep -F "${JAR_MATCH}" | awk '{print $2}' | head -1
+}
+
+_parse_jvm_from_manifest() {
+  local line jvm="" jvmstart=0 jvmend=0
+  if [ ! -f META-INF/MANIFEST.MF ]; then
+    jar -xf "${JAR_FILE}" META-INF/MANIFEST.MF
+    sed -i 's/\r//' META-INF/MANIFEST.MF 2>/dev/null || true
+  fi
+  while IFS= read -r line || [ -n "${line}" ]; do
+    if [ "${line}" = "JVM:" ] && [ "${jvmstart}" -eq 0 ]; then
+      jvmstart=1
+      continue
+    fi
+    if [ "${line}" = "Spring-Boot-Classpath-Index:" ] && [ "${jvmend}" -eq 0 ]; then
+      jvmend=1
+    fi
+    if [ "${jvmstart}" -eq 1 ] && [ "${jvmend}" -ne 1 ]; then
+      if [[ "${line}" =~ ^-X ]]; then
+        jvm="${jvm} ${line}"
+      else
+        jvm="${jvm}${line}"
+      fi
+    fi
+  done < META-INF/MANIFEST.MF
+  echo "${jvm}"
+}
+
+_spring_config_args() {
+  if [ ! -f "${CONFIG_FILE}" ]; then
+    echo "--- ERROR: 缺少本地配置 ${CONFIG_FILE}" >&2
+    echo "--- 请先执行: backend/legacy/tools-agent-bootstrap.sh 或 tools-agent-extract-config.sh" >&2
+    return 1
+  fi
+  echo "--spring.config.additional-location=file:${CONFIG_FILE}"
+}
+
+start() {
+  local pid jvm extra_quiet=0 spring_cfg
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+    -q) extra_quiet=1 ;;
+    esac
+    shift
+  done
+
+  cd "${TOOLS_AGENT_ROOT}" || exit 1
+
+  pid="$(_find_pid)"
+  if [ -n "${pid}" ]; then
+    echo "--- tools-agent has started already (pid=${pid})"
+    return 1
+  fi
+
+  spring_cfg="$(_spring_config_args)" || return 1
+
+  echo "--- tools-agent is starting... $(date '+%F %T')"
+  echo "--- config: ${CONFIG_FILE}"
+  jvm="$(_parse_jvm_from_manifest)"
+
+  # shellcheck disable=SC2086
+  nohup java -jar \
+    -javaagent:drivers/threadLocal.jar \
+    -Xbootclasspath/a:drivers/threadLocal.jar \
+    ${jvm} \
+    "${JAR_FILE}" \
+    ${spring_cfg} \
+    >/dev/null 2>&1 &
+
+  sleep 5
+
+  if [ "${LEGACY_START_QUIET:-0}" = "1" ] || [ "${extra_quiet}" -eq 1 ]; then
+    status >/dev/null
+    return 0
+  fi
+  follow_log
+}
+
+stop() {
+  local pid
+  cd "${TOOLS_AGENT_ROOT}" || exit 1
+  echo -n "--- tools-agent is stopping... "
+  pid="$(_find_pid)"
+  if [ -n "${pid}" ]; then
+    kill -9 "${pid}" 2>/dev/null
+    echo "[ OK ]"
+    return 0
+  fi
+  echo "[ FAILED ], tools-agent has stopped already"
+  return 1
+}
+
+status() {
+  local pid
+  cd "${TOOLS_AGENT_ROOT}" || exit 1
+  pid="$(_find_pid)"
+  if [ -n "${pid}" ]; then
+    echo "--- tools-agent is running, pid=${pid}, config=${CONFIG_FILE}"
+  else
+    echo "--- tools-agent is stopped"
+  fi
+  return 0
+}
+
+restart() {
+  stop || true
+  start "$@"
+}
+
+follow_log() {
+  local pid logfile
+  pid="$(_find_pid)"
+  if [ -z "${pid}" ]; then
+    return 1
+  fi
+  logfile=$(ls logs/ 2>/dev/null | grep -P '[0-9]+\.log$' | tail -1)
+  if [ -n "${logfile}" ] && [ -f "logs/${logfile}" ]; then
+    tail -f "logs/${logfile}"
+  else
+    echo "--- no log file under logs/"
+  fi
+}
+
+log() {
+  follow_log
+}
+
+_run_cli() {
+  case "${1:-}" in
+  start)
+    shift
+    start "$@"
+    ;;
+  stop)
+    stop
+    ;;
+  restart)
+    shift
+    restart "$@"
+    ;;
+  status)
+    status
+    ;;
+  log)
+    log
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart|status|log} [-q]" >&2
+    return 1
+    ;;
+  esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  _run_cli "$@" || exit 1
+  exit 0
+fi

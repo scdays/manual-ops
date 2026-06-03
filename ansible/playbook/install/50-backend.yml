@@ -1,0 +1,264 @@
+##后台微服务执行顺序botany-gateway、clover、dionaea-service、trundle、kayle、ashe 按照顺序启动
+
+- hosts: 
+  - backend-morningglory
+  tags: backend-morningglory
+  vars:
+    - jar_type: backend-morningglory #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-clover
+  tags: backend-clover
+  vars:
+    - jar_type: backend-clover #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-dionaea_service
+  tags: backend-dionaea-service
+  vars:
+    - jar_type: backend-dionaea-service #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-trundle
+  tags: backend-trundle
+  vars:
+    - jar_type: backend-trundle #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-kayle
+  tags: backend-kayle
+  vars:
+    - jar_type: backend-kayle #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-ashe
+  tags: backend-ashe
+  vars:
+    - jar_type: backend-ashe #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+## 考虑现场多节点服务避免出现锁表问题，所以采用单独启动服务
+- hosts: 
+  - backend-annie
+  tags: backend-annie
+  vars:
+    - jar_type: backend-annie #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-elise
+  tags: backend-elise
+  vars:
+    - jar_type: backend-elise #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-janna
+  tags: backend-janna
+  vars:
+    - jar_type: backend-janna #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-mimosa
+  tags: backend-mimosa
+  vars:
+    - jar_type: backend-mimosa #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-mint
+  tags: backend-mint
+  vars:
+    - jar_type: backend-mint #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-monitor
+  tags: backend-monitor
+  vars:
+    - jar_type: backend-monitor #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-pantheon
+  tags: backend-pantheon
+  vars:
+    - jar_type: backend-pantheon #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-swain
+  tags: backend-swain
+  vars:
+    - jar_type: backend-swain #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-taxus_platform
+  tags: backend-taxus-platform
+  vars:
+    - jar_type: backend-taxus-platform #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-twitch
+  tags: backend-twitch
+  vars:
+    - jar_type: backend-twitch #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-warwick
+  tags: backend-warwick
+  vars:
+    - jar_type: backend-warwick #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-arktos
+  tags: backend-arktos
+  vars:
+    - jar_type: backend-arktos #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-artemis
+  tags: backend-artemis
+  vars:
+    - jar_type: backend-artemis #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-athena
+  tags: backend-athena
+  vars:
+    - jar_type: backend-athena #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-hera
+  tags: backend-hera
+  vars:
+    - jar_type: backend-hera #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-sponde
+  tags: backend-sponde
+  vars:
+    - jar_type: backend-sponde #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+- hosts: 
+  - backend-themis
+  tags: backend-themis
+  vars:
+    - jar_type: backend-themis #根据全名执行启动命令。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - backend
+
+# 安装采集服务
+- hosts: 
+  - collect
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - collect

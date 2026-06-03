@@ -1,0 +1,7 @@
+# guacamole_server 节点重启
+- hosts:
+  - guacamole_server
+  roles:
+  - prepare/variables
+  - waudit/nginx/restart
+  - guacamole/server/restart

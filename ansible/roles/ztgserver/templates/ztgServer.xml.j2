@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="gb2312" ?>
+<!--GBK UTF-8-->
+<config>
+  <ztgServer port="3336" nThreads="6" nQueues="3">
+    <policyFrom type ="{{ztgServer_xml_policyFrom}}"/>
+    <recordFile type ="{{ztgServer_xml_recordFile}}"/>
+    <onLineTimeDiff diff="0"/>
+    <accessMode type="{{ztgServer_xml_AccessMode}}"/><!--0:accord to the ticket     1:login   2:nologin -->
+    <policy type="{{ztgServer_xml_Policy}}"/><!--1:xml   2:fort 3:4A   4:QZ4A-->
+    <uid type="{{ztgServer_xml_Uid}}"/>
+    <audit notOnline="0"/><!--0不记录日志   1记录日志-->
+  </ztgServer>
+</config>

@@ -1,0 +1,15 @@
+- hosts: 
+  - flink
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - flink
+
+- hosts: 
+  - independent_flink
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - flink

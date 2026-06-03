@@ -1,0 +1,5 @@
+# zookeeper安装
+- include_tasks: zookeeper.yml
+
+# kafka安装
+- include_tasks: kafka.yml

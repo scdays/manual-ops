@@ -1,0 +1,13 @@
+- name: 删除计划任务 crontab 
+  shell: crontab -r
+  become: true
+  become_method: su
+  become_user: pigeon
+  become_flags: '-'
+
+- name: 执行计划任务 crontab 每一分钟执行一次
+  shell: crontab "{{ pigeon_path }}/pigeon/pigeon/crond.txt"
+  become: true
+  become_method: su
+  become_user: pigeon
+  become_flags: '-'

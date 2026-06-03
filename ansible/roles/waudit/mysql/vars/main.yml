@@ -1,0 +1,2 @@
+---
+test_mydb_url: '<?xml version="1.0" encoding="UTF-8"?><iam_sms_send1><row optype="insert"><cols><deliver>1001</deliver><sys_id>tets</sys_id><receiver>15911687650</receiver></cols></row></iam_sms_send1>'

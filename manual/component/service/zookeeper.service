@@ -1,0 +1,19 @@
+#!/bin/bash
+# 由 regen_systemd_unit_file / system_ctl 引用，回显统一在 public.sh
+cat > $SERVICE_FILE <<-EOF
+[Unit]
+Description=zookeeper service
+After=network.target
+
+[Service]
+Type=forking
+User=${USER_NAME}
+Environment=JAVA_HOME=/usr/java/default
+Environment=ZOO_LOG_DIR=$LOG_DIR_MAIN
+ExecStart=${LIB_DIR_MAIN}/bin/zkServer.sh start
+ExecStop=$LIB_DIR_MAIN/bin/zkServer.sh stop
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF

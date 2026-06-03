@@ -1,0 +1,100 @@
+
+redis_portal: >-
+  {%- for node in groups['redis'] -%}
+  {%- if hostvars[node].scope=='portal' -%}
+  {{hostvars[node].ansible_host}}
+  {%- endif -%}
+  {%- endfor -%}
+
+redis_audit: >-
+  {%- for node in groups['redis'] -%}
+  {%- if hostvars[node].scope=='audit' -%}
+  {{hostvars[node].ansible_host}}
+  {%- endif -%}
+  {%- endfor -%}
+
+redis_ztgserver: >-
+  {%- for node in groups['redis'] -%}
+  {%- if hostvars[node].scope=='ztgserver' -%}
+  {{hostvars[node].ansible_host}}
+  {%- endif -%}
+  {%- endfor -%}
+
+elasticsearch_cluster: >-
+  {%- set all_es = [] -%}
+  {%- set es_hosts = groups.elasticsearch %}
+  {%- for node in es_hosts -%}
+    {% set es_ip = hostvars[node].ansible_host | default(hostvars[node].inventory_hostname) -%}
+    {% set _ = all_es.append("%s:%s" % (es_ip, elasticsearch_http_port)) -%}
+  {%- endfor -%}
+  {%- set es_servers = all_es | join(',') -%}
+  {{ es_servers }}
+
+independent_elasticsearch_cluster: >-
+  {%- set ide_all_es = [] -%}
+  {%- set ide_es_hosts = groups.independent_elasticsearch %}
+  {%- for node in ide_es_hosts -%}
+    {% set ide_es_ip = hostvars[node].ansible_host | default(hostvars[node].inventory_hostname) -%}
+    {% set _ = ide_all_es.append("%s:%s" % (ide_es_ip, elasticsearch_http_port)) -%}
+  {%- endfor -%}
+  {%- set ide_es_servers = ide_all_es | join(',') -%}
+  {{ ide_es_servers }}
+
+es_host : >-
+  {%- if groups['elasticsearch'] | length > 0 -%}
+  {{ hostvars[groups['elasticsearch'][0]]['ansible_host'] }}
+  {%- endif-%}
+
+es_port : >-
+  {%- if groups['elasticsearch'] | length > 0 -%}
+  {{ hostvars[groups['elasticsearch'][0]]['ansible_port'] }}
+  {%- endif-%}
+
+independent_es_host : >-
+  {%- if groups['independent_elasticsearch'] | length > 0 -%}
+  {{ hostvars[groups['independent_elasticsearch'][0]]['ansible_host'] }}
+  {%- endif-%}
+
+independent_es_port : >-
+  {%- if groups['independent_elasticsearch'] | length > 0 -%}
+  {{ hostvars[groups['independent_elasticsearch'][0]]['ansible_port'] }}
+  {%- endif-%}
+
+flink_master_host : >-
+  {%- if groups['flink'] | length > 0 -%}
+  {{ hostvars[groups['flink'][0]]['ansible_host'] }}
+  {%- endif-%}
+
+flink_master_port : >-
+  {%- if groups['flink'] | length > 0 -%}
+  {{ hostvars[groups['flink'][0]]['ansible_port'] }}
+  {%- endif-%}
+
+independent_flink_master_host : >-
+  {%- if groups['independent_flink'] | length > 0 -%}
+  {{ hostvars[groups['independent_flink'][0]]['ansible_host'] }}
+  {%- endif-%}
+
+independent_flink_master_port : >-
+  {%- if groups['independent_flink'] | length > 0 -%}
+  {{ hostvars[groups['independent_flink'][0]]['ansible_port'] }}
+  {%- endif-%}
+
+
+sftp_host: "{{ hostvars[groups['sftp'][0]]['ansible_host'] }}"
+
+sftp_port: "{{ hostvars[groups['sftp'][0]]['ansible_port'] }}"
+
+APP_LOGIN_URL : >-
+  {%- if frontend_loadbalance_ip == '' -%}
+  {{ current_host_ip }}:{{ frontend_portal_port }}
+  {%- else -%}
+  {{ frontend_loadbalance_ip }}:{{frontend_loadbalance_portal_port}}
+  {%- endif-%}
+
+guacamole_client_haproxy : >-
+  {%- for node in groups['guacamole_client'] -%}
+  {%- if hostvars[node].haproxy=='1' -%}
+  {{hostvars[node].ansible_host}}
+  {%- endif -%}
+  {%- endfor -%}

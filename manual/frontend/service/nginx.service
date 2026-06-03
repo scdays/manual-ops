@@ -1,0 +1,21 @@
+#!/bin/bash
+# 设置启动脚本
+print_green "设置启动脚本: $SERVICE_FILE"
+cat > $SERVICE_FILE <<-EOF
+[Unit]
+Description=nginx service
+After=network.target
+[Service]
+Type=forking
+PIDFile=$LIB_DIR_MAIN/logs/nginx.pid
+User=root
+ExecStartPre=$LIB_DIR_MAIN/sbin/nginx -t
+ExecStart=$LIB_DIR_MAIN/sbin/nginx
+ExecReload=$LIB_DIR_MAIN/sbin/nginx -s reload
+ExecStop=$LIB_DIR_MAIN/sbin/nginx -s stop
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF
+

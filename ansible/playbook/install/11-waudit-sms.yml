@@ -1,0 +1,13 @@
+- hosts: 
+  - waudit_sms
+  vars:
+    - nginx_type: waudit_sms # guacamole_server 、 waudit_sms 、 waudit_log 都需要部署nginx，但是guacamole_server 需要创建录像播放文件夹
+  roles:
+  - prepare/variables
+  - prepare/base
+  - waudit/depends
+  - waudit/bay
+  - waudit/mysql
+  - waudit/sqlrelay
+  - waudit/nginx
+  - waudit/sms

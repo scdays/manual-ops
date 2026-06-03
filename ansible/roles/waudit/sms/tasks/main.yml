@@ -1,0 +1,95 @@
+- name: 下载RPM包
+  get_url:
+    url: "http://yum.custom.local:12480/waudit/{{ item.name }}"
+    dest: /tmp
+  with_items:
+    - {name: "SmsGateway-1.0.0.6-wauditer_20210527_el7.x86_64.rpm"}
+
+- name: 安装 SmsGateway-1.0.0.6-wauditer_20210527_el7.x86_64
+  command: rpm -i SmsGateway-1.0.0.6-wauditer_20210527_el7.x86_64.rpm --force --nodeps
+  args:
+    chdir: /tmp
+
+- name: 更新最新脚本文件
+  get_url: 
+    url: "http://yum.custom.local:12480/waudit/{{ item }}"
+    dest: "/home/wauditer/SmsGateway/bin/"
+    owner: wauditer
+    group: wauditer
+    mode: 0755
+    force: yes
+  with_items:
+    - "dog_smsgateway"
+    - "crontask.sh"
+    - "SmsGatewayd"
+
+- name: 下发 smsgateway 配置文件
+  template: 
+    src: smsgateway.xml.j2 
+    dest: /home/wauditer/depends/nginx/agentconf/smsgateway.xml
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 配置crontab维护程序
+  cron:
+    name: "{{ item.name }}"
+    minute: "0-59/1"
+    user: wauditer
+    job: "{{ item.job }}"
+  with_items:
+    - {name: "tongseccrontask1", job: "/bin/bash /home/wauditer/SmsGateway/bin/crontask.sh"}
+    - {name: "tongseccrontask2", job: "/bin/bash /home/wauditer/SmsGateway/bin/dog_smsgateway"}
+
+- name: 重新生成 nginx 日志文件
+  command: nginx -s reopen
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 启动 SmsGateway 服务
+  command: ./SmsGatewayd start
+  args:
+    chdir: /home/wauditer/SmsGateway/bin
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- name: 校验 SmsGateway 运行状态
+  command: ./SmsGatewayd status
+  args:
+    chdir: /home/wauditer/SmsGateway/bin
+  register: check_value
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+
+- block:
+  - name: 启动失败，再次尝试启动
+    pause: seconds=10
+
+  - name: 首次启动失败再次尝试启动 SmsGateway 服务
+    command: ./SmsGatewayd start
+    args:
+      chdir: /home/wauditer/SmsGateway/bin
+    become: true
+    become_method: su
+    become_user: wauditer
+    become_flags: '-'
+
+  - name: 校验 SmsGateway 运行状态
+    command: ./SmsGatewayd status
+    args:
+      chdir: /home/wauditer/SmsGateway/bin
+    register: check_value
+    become: true
+    become_method: su
+    become_user: wauditer
+    become_flags: '-'
+    failed_when: "'Running' not in check_value.stdout"
+  when: "'Running' not in check_value.stdout"
+  

@@ -1,0 +1,25 @@
+- name: 检测 Redis 是否安装
+  shell: >
+    systemctl status redis | grep running || echo "not running"
+  register: redis_already_running
+
+- block:
+  - name: 安装 REDIS
+    yum:
+      name: "redis5"
+      state: present
+      enablerepo: base
+  - name: 初始化配置文件
+    template:
+      src: redis.conf.j2
+      dest: /etc/redis.conf
+      owner: root
+      mode: 0644
+    register: configuration_result
+  - name: 启动/重启 REDIS
+    service:
+      name: redis
+      state: restarted
+      enabled: yes
+    when: configuration_result.changed
+  when: '"active" not in redis_already_running.stdout'

@@ -1,0 +1,21 @@
+- name: 停止 Nginx 服务
+  systemd:
+    name: nginx
+    state: stopped
+    enabled: no
+  ignore_errors: yes
+
+- name: 卸载 Nginx
+  yum:
+    name: "nginx"
+    state: absent
+
+- name: 删除 Nginx 用户
+  user:
+    name: nginx
+    state: absent
+
+- name: 删除 Nginx 用户组
+  group:
+    name: nginx
+    state: absent

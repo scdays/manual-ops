@@ -1,0 +1,5 @@
+# zookeeper重启
+- include_tasks: zookeeper.yml
+
+# kafka重启
+- include_tasks: kafka.yml

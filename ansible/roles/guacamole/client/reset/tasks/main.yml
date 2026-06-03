@@ -1,0 +1,11 @@
+- name: 杀死 tomcat 进程
+  shell: ps -ef | grep tomcat | grep -v grep | awk '{print $2}' | xargs kill -9
+  ignore_errors: True
+
+- name: 删除 guacamole client 安装和配置文件
+  file: 
+    path: "{{item.path}}"
+    state: absent
+  with_items:
+    - {path: "/etc/guacamol"}
+    - {path: "{{ guacamole_client_path }}/guacamol/client"}

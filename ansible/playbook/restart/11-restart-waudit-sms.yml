@@ -1,0 +1,9 @@
+# waudit_sms 节点重启
+- hosts: 
+  - waudit_sms
+  roles:
+  - prepare/variables
+  - waudit/mysql/restart
+  - waudit/sqlrelay/restart
+  - waudit/nginx/restart
+  - waudit/sms/restart

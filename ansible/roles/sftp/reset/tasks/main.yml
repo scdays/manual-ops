@@ -1,0 +1,21 @@
+- name:
+  blockinfile:
+    path: /etc/ssh/sshd_config
+    marker: "#{mark} tong sftp config"
+    state: absent
+
+- name: 删除 sftp 上传文件的根目录
+  file: 
+    path: "{{ upload_dir }}"
+    state: absent
+
+- name: 删除{{ sftp_username }}
+  user:
+    name: "{{ sftp_username }}"
+    state: absent
+
+- name: 重启 SSHD
+  service:
+    name: sshd
+    state: restarted
+    enabled: yes

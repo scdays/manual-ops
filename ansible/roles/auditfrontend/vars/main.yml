@@ -1,0 +1,6 @@
+AUDIT_APP_MANAGE_URL : >-
+  {%- if frontend_loadbalance_ip == '' -%}
+  {{ current_host_ip }}:{{ audit_frontend_manage_port }}
+  {%- else -%}
+  {{ frontend_loadbalance_ip }}:{{frontend_loadbalance_manage_port}}
+  {%- endif-%}

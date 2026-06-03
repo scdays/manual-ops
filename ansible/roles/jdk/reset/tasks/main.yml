@@ -1,0 +1,4 @@
+- name: 卸载 JDK
+  yum:
+    name: "jdk1.8"
+    state: absent

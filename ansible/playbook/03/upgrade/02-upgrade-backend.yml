@@ -1,0 +1,7 @@
+- hosts:
+  - backend-emer-model
+  tags: backend-emer-model
+  vars:
+    - jar_type: backend-emer-model
+  roles:
+  - backend-{{depart}}/upgrade

@@ -1,0 +1,182 @@
+# 所有节点卸载安装
+- hosts: 
+  - all
+  vars_prompt:
+    name: "reset_confirmation"
+    prompt: "确认要重置安装节点吗? 输入“yes”确认重置。"
+    default: "no"
+    private: no
+  pre_tasks:
+    - name: 重置确认
+      fail:
+        msg: "重置确认失败，取消重置节点操作。"
+      when: reset_confirmation != "yes"
+  roles:
+  - prepare/variables
+  - reset
+
+# redis
+- hosts:
+  - redis
+  roles:
+  - prepare/variables
+  - redis/reset
+
+# sftp
+- hosts:
+  - sftp
+  roles:
+  - prepare/variables
+  - sftp/reset
+
+# zookeeper&kafka
+- hosts:
+  - zookeeper_kafka
+  roles:
+  - prepare/variables
+  - zookeeperkafka/reset
+
+# mysql4nacos
+- hosts:
+  - mysql4nacos
+  roles:
+  - prepare/variables
+  - mysql/reset
+
+# nacos
+- hosts:
+  - nacos
+  roles:
+  - prepare/variables
+  - nacos/reset
+
+# elasticsearch
+- hosts:
+  - elasticsearch
+  roles:
+  - prepare/variables
+  - elasticsearch/reset
+
+# independent_elasticsearch
+- hosts:
+  - independent_elasticsearch
+  roles:
+  - prepare/variables
+  - elasticsearch/reset
+
+# flink
+- hosts:
+  - flink
+  roles:
+  - prepare/variables
+  - flink/reset
+
+# flink
+- hosts:
+  - independent_flink
+  roles:
+  - prepare/variables
+  - flink/reset
+
+# minio
+- hosts:
+  - minio
+  roles:
+  - prepare/variables
+  - minio/reset
+
+- hosts: 
+  - postgre
+  roles:
+  - prepare/variables
+  - postgre/reset
+
+# waudit-log
+- hosts:
+  - waudit_log
+  roles:
+  - prepare/variables
+  - waudit/grpc2kafka/reset
+  - waudit/nginx/reset
+  - waudit/sqlrelay/reset
+  - waudit/mysql/reset
+  - waudit/bay/reset
+  - waudit/depends/reset
+
+# waudit-sms
+- hosts:
+  - waudit_sms
+  roles:
+  - prepare/variables
+  - waudit/sms/reset
+  - waudit/grpc2kafka/reset
+  - waudit/nginx/reset
+  - waudit/sqlrelay/reset
+  - waudit/mysql/reset
+  - waudit/bay/reset
+  - waudit/depends/reset
+
+# guacamole_server
+- hosts:
+  - guacamole_server
+  roles:
+  - prepare/variables
+  - guacamole/server/reset
+  - waudit/nginx/reset
+  - waudit/depends/reset
+
+# guacamole_client
+- hosts:
+  - guacamole_client
+  roles:
+  - prepare/variables
+  - haproxy/reset
+  - guacamole/client/reset
+
+# ztg_server
+- hosts:
+  - ztg_server
+  roles:
+  - prepare/variables
+  - redis/reset
+  - keepalived/reset
+  - haproxy/reset
+  - ztgserver/reset
+
+# gateway_loadbalance
+- hosts:
+  - gateway-nginx-loadbalance
+  roles:
+  - prepare/variables
+  - keepalived/reset
+  - nginx/reset
+
+# front_loadbalance
+- hosts:
+  - frontend-nginx-loadbalance
+  roles:
+  - prepare/variables
+  - keepalived/reset
+  - nginx/reset
+
+# frontend
+- hosts:
+  - frontend
+  roles:
+  - prepare/variables
+  - nginx/reset
+  - frontend/reset
+
+# collect
+- hosts:
+  - collect
+  roles:
+  - prepare/variables
+  - collect/reset
+
+# backend
+- hosts:
+  - backend-*s
+  roles:
+  - prepare/variables
+  - backend/reset

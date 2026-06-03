@@ -1,0 +1,9 @@
+- name: 停止 mysql 服务
+  shell: mysqladmin -uroot -h127.0.0.1 -p"{{ mysql_root_password }}" shutdown
+  args:
+    chdir: /home/wauditer/depends/server-mysql/bin
+  become: true
+  become_method: su
+  become_user: wauditer
+  become_flags: '-'
+  ignore_errors: True

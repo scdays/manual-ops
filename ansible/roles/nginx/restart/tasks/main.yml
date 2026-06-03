@@ -1,0 +1,12 @@
+- name: 检测 Nginx 是否运行
+  shell: >
+    systemctl status nginx | grep running || echo "not running"
+  register: nginx_already_running
+
+- block:
+  - name: 启动/重启 Nginx
+    service:
+      name: nginx
+      state: restarted
+      enabled: yes
+  when: '"active" not in nginx_already_running.stdout'

@@ -1,0 +1,180 @@
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 3000
+        readTimeout: 300000
+ribbon: 
+  MaxAutoRetries: 0
+  MaxAutoRetriesNextServer: 0
+management:
+  endpoints:
+    enabled-by-default: false
+    web:
+      exposure:
+        include: "*"
+spring:
+  autoconfigure:
+    exclude: 
+    - com.botany.spore.core.config.Swagger2Config
+    - com.botany.spore.core.config.DruidStatViewConfig
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  cloud:
+    inetutils:
+      preferred-networks: {{ PREFERRED_NETWORKS }}
+      ignored-interfaces: {{ IGORED_INTERFACES }}
+    stream:
+      default-binder: kafka #默认的绑定器，
+      kafka: #如果用的是rabbitMQ这里填 rabbit
+        binder:
+          brokers: #Kafka的消息中间件服务器地址
+          - {{ KAFKA_HOSTS }}
+          auto-create-topics: true
+      bindings:
+        alarm_output: #告警发送通道名称
+          binder: kafka
+          destination: alarmText
+          content-type: text/plain #消息的格式
+        alarm_input: #接收告警数据展示
+          binder: kafka
+          destination: alarmText  
+          content-type: text/plain #消息的格式
+          group: g
+        alarmDatas_input: #接收风险分析告警逻辑处理
+          binder: kafka
+          destination: alarmDatas 
+          content-type: text/plain #消息的格式
+          group: g
+        event_topic: #黑龙江自有安全事件(CDN、DNS、网页篡改、关键字)接收
+          binder: kafka
+          destination: event_topic 
+          content-type: text/plain #消息的格式
+          group: g
+        event_alarm_topic: #黑龙江大数据推送安全事件告警管道名称(IPS告警)
+          binder: kafka
+          destination: event_alarm_topic 
+          content-type: text/plain #消息的格式
+          group: g
+        alarm_ddos: #ddos告警管道名称
+          binder: kafka
+          destination: alarm_ddos 
+          content-type: application/*+avro #消息的格式
+          key.deserializer: org.apache.kafka.common.serialization.StringDeserializer
+          value.deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+          group: g
+  redis:
+    database: {{ REDIS_DB_ASSET }}
+    host: {{ REDIS_HOST }}
+    port: {{ REDIS_PORT }}
+    password: {{ REDIS_PASSWORD }}
+    enable: true
+  es:
+    clusterName: {{ ES_CLUSTER_NAME }}
+    clusterHosts: {{ ES_HOST }}
+    port: {{ ES_HTTP_PORT }}
+    indexRange: {{ ES_INDEX_RANGE }}
+    enable: true
+  datasource:
+    dynamic:
+      druid:
+        initial-size: 3
+        max-active: 5
+        min-idle: 1
+        max-wait: 60000
+        validation-query: SELECT 'x'
+        time-between-eviction-runs-millis: 60000
+        min-evictable-idle-time-millis: 300000
+        test-while-idle: true
+        test-on-borrow: true
+        test-on-return: true
+        pool-prepared-statements: true
+        max-pool-prepared-statement-per-connection-size: 50
+        filters: stat,wall,slf4j
+        wall:
+          noneBaseStatementAllow: true
+          strictSyntaxCheck: false
+          functionCheck: false
+          dir: META-INF/druid/wall/mysql
+        stat:
+          merge-sql: false
+          log-slow-sql: true
+          slow-sql-millis: 10000
+        slf4j:
+          statementExecutableSqlLogEnable: true
+        stat-view-servlet:
+          enabled: false
+          url-pattern: '/*'
+        web-stat-filter:
+          enabled: true
+      primary: master
+      strict: false
+      datasource:
+        master:
+          url: jdbc:mysql://{{ MYSQL_MASTER_HOST }}:{{ MYSQL_MASTER_PORT }}/alarm_model?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          username: {{ MYSQL_MASTER_USERNAME }}
+          password: {{ MYSQL_MASTER_PASSWORD }}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+        slave_1:
+          url: jdbc:mysql://{{ MYSQL_SLAVE_HOST }}:{{ MYSQL_SLAVE_PORT }}/alarm_model?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          username: {{ MYSQL_SLAVE_USERNAME }}
+          password: {{ MYSQL_SLAVE_PASSWORD }}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          druid:
+            validation-query: SELECT 'x'
+            wall:
+              dir: META-INF/druid/wall/mysql
+mybatis-plus:
+  mapperLocations: classpath*:com/mvtech/security/alarm/model/infrastructure/dao/mapper/*.xml
+  configuration:
+    mapUnderscoreToCamelCase: true
+  global-config: 
+    db-config: 
+      select-strategy: not_empty
+common:
+  page:
+    current: pageNo
+    size: pageSize
+    total: totalCount
+    records: data
+    pages: totalPage
+  data:
+    type: mysql
+    dir: db/${common.data.type}
+    init:
+      enable: false
+      files: init-data.xlsx
+  crypto:
+    type: {{ CRYPTO_AES }}
+    key: {{ CRYPTO_KEY }}
+  druid:
+    username: {{ DRUID_USERNAME }}
+    password: {{ DRUID_PASSWORD }}
+  token: 
+    duration: 5
+  system-log:
+    persistence: 0
+    forward-url: http://127.0.0.1:8080/log/add
+  ftp:
+    type: SFTP
+    host: {{ SFTP_HOST }}
+    port: {{ SFTP_PORT }}
+    user: {{ SFTP_USERNAME }}
+    password: {{ SFTP_PASSWORD }}
+    dir: {{ UPLOAD_DIR_ASSET }}
+
+logging:
+  level:
+    com.mvvtech.security.alarm.model: {{ LOG_LEVEL }}
+resourcegroup:
+  candelete:
+    check:
+       url: http://ast-manager/ast/check_can_del
+i18n:
+  config-file-name: message_zh_CN.properties
+vtc:
+  kafka:
+    enable: true
+    server: {{ KAFKA_HOSTS }}
+    groupId: g

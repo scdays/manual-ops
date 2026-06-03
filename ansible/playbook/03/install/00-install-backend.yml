@@ -1,0 +1,147 @@
+- hosts: 
+  - backend-morningglory
+  tags: backend-morningglory
+  vars:
+    - jar_type: backend-morningglory 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-clover
+  tags: backend-clover
+  vars:
+    - jar_type: backend-clover 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-dionaea-service
+  tags: backend-dionaea-service
+  vars:
+    - jar_type: backend-dionaea-service 
+  roles:
+  - backend-dionaea
+- hosts: 
+  - backend-mint
+  tags: backend-mint
+  vars:
+    - jar_type: backend-mint 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-taxus-platform
+  tags: backend-taxus-platform
+  vars:
+    - jar_type: backend-taxus-platform 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-inbox-model
+  tags: backend-inbox-model
+  vars:
+    - jar_type: backend-inbox-model 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-service-monitor
+  tags: backend-service-monitor
+  vars:
+    - jar_type: backend-service-monitor 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-asset-atom
+  tags: backend-asset-atom
+  vars:
+    - jar_type: backend-asset-atom 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-asset-view
+  tags: backend-asset-view
+  vars:
+    - jar_type: backend-asset-view 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-asset-brace
+  tags: backend-asset-brace
+  vars:
+    - jar_type: backend-asset-brace 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-asset-warn
+  tags: backend-asset-warn
+  vars:
+    - jar_type: backend-asset-warn 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-chart-operation-model
+  tags: backend-chart-operation-model
+  vars:
+    - jar_type: backend-chart-operation-model 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-form-model
+  tags: backend-form-model
+  vars:
+    - jar_type: backend-form-model 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-search-model
+  tags: backend-search-model
+  vars:
+    - jar_type: backend-search-model 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-threat-model
+  tags: backend-threat-model
+  vars:
+    - jar_type: backend-threat-model 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-alarm-model
+  tags: backend-alarm-model
+  vars:
+    - jar_type: backend-alarm-model 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-vuln-model
+  tags: backend-vuln-model
+  vars:
+    - jar_type: backend-vuln-model 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-asset-brain
+  tags: backend-asset-brain
+  vars:
+    - jar_type: backend-asset-brain 
+  roles:
+  - backend-{{depart}}
+- hosts: 
+  - backend-asset-detection
+  tags: backend-asset-detection
+  vars:
+    - jar_type: backend-asset-detection 
+  roles:
+  - backend-{{depart}}
+- hosts:
+  - backend-platform-model
+  tags: backend-platform-model
+  vars:
+    - jar_type: backend-platform-model 
+  roles:
+  - backend-{{depart}}
+- hosts:
+  - backend-asset-pool
+  tags: backend-asset-pool
+  vars:
+    - jar_type: backend-asset-pool 
+  roles:
+  - backend-{{depart}}

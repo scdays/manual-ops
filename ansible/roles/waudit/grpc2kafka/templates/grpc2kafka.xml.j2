@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<grpc2kafka port="8090" TWorks="10">
+  <log><![CDATA[-s ../log/grpc2kafka.log -i 600 -m 20 -N 4 -f VERBOSE_LITE|OSTREAM -p DEBUG|WARNING|ERROR|CRITICAL|ALERT|EMERGENCY]]></log>
+  <!--172.16.3.203:9092,172.16.3.204:9092-->
+  <out_kafka groupid="grpc2kafka-daemon" topic="op_log_topic,session_log_topic,treasury_topic,login_log_topic,platform_log_topic" isEnable='true'>{{ kafka_hosts }}:{{ kafka_port }}</out_kafka>
+</grpc2kafka>

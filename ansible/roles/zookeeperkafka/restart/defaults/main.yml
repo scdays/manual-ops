@@ -1,0 +1,3 @@
+zookeeper_dir: /opt                #zookeeper文件夹所在父目录
+
+kafka_dir: /opt                    #kafka文件夹所在父目录

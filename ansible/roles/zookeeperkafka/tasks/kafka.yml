@@ -1,0 +1,31 @@
+- name: 下载并解压 kafka 安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/kafka_{{ kafka_version }}.tgz"
+    dest: "{{ kafka_dir }}"
+    remote_src: yes
+
+- name: 将 {{ kafka_dir }}/kafka_{{ kafka_version }} 移动至 {{ kafka_dir }}/kafka
+  shell: "mv {{ kafka_dir }}/kafka_{{ kafka_version }} {{ kafka_dir }}/kafka"
+
+- name: 初始化配置文件
+  template:
+    src: server.properties.j2
+    dest: "{{ kafka_dir }}/kafka/config/server.properties"
+
+- name: 启动 kafka 服务
+  shell: 
+  args:
+    cmd: "nohup ./kafka-server-start.sh {{ kafka_dir }}/kafka/config/server.properties &"
+    chdir: "{{ kafka_dir }}/kafka/bin"
+
+- name: 校验 kafka 进程是否存在
+  shell: ps -ef | grep kafka | grep -v grep |wc -l
+  register: check_value
+  failed_when: check_value.stdout|int == 0
+  
+- name: 校验 kafka 服务地址{{ current_host_ip }}端口{{ kafka_port }}状态
+  wait_for:
+    host: "{{ current_host_ip }}"
+    port: "{{ kafka_port }}"
+    state: started
+    delay: 10

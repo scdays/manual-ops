@@ -1,0 +1,8 @@
+# 安装前端微应用
+- hosts: 
+  - frontend
+  roles:
+  - prepare/variables
+  - prepare/base
+  - nginx
+  - frontend

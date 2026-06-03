@@ -1,0 +1,71 @@
+- name:  删除 depends 相关包
+  command: "rpm -e --nodeps {{ item.name }}"
+  with_items:
+    - {name: "ace-6.5.2-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "ActivePerl-5.28-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "automake-1.16-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "binutils-2.34-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "boost-1_70_0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "brotli-1.0.7-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "c-ares-cares-1_16_0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "cryptopp-CRYPTOPP-8_2_0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "CUnit-2.1.3-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "curl-7.61.1-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "ftplibpp-2.0.5-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "gcc-8.4.0-wauditer1.0_20201130_el7.2.x86_64"}
+    - {name: "gdb-9.1-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "gmp-4.3.2-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "gperf-3.1-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "grpc-1.28.1-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "hiredis-0.14.0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "hyperscan-5.2.0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "isl-0.18-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "jansson-2.12-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "jemalloc-5.2.1-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "libevent-2.1.11-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "libssh-0.9.0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "libssh2-1.9.0-wauditer1.0_20201130_el7.2.x86_64"}
+    - {name: "librdkafka-1.3.0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "libxml2-2.9.9-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "libzmq-4.3.2-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "lua-5.1.5-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "lz4-1.9.1-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "mpc-0.8.1-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "mpfr-2.4.2-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "mpich-3.3.2-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "nghttp2-1.40.0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "nginx-1.18.0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "openssl-1.0.2s-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "pcre-8.42-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "protobuf-3.10.0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "protoc-gen-lua-1.0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "pugixml-1.10-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "readline-devel-6.2-11.el7.x86_64"} 
+    - {name: "rudiments-1.3.0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "sqlrelay-1.8.0-wauditer1.0_20201130_el7.2.x86_64"}
+    - {name: "uuid-1.6.2-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "wauditergun-8.4.0-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "zlib-1.2.11-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "zookeeper-3.4.8-wauditer1.0_20201130_el7.2.x86_64"} 
+    - {name: "server-mysql-5.5.62-wauditer1.0_20201130_el7.2.x86_64"}
+  ignore_errors: True
+
+- name: 移除 hosts 域名解析{{ waudit_nginx_host }}配置
+  lineinfile:
+    dest: /etc/hosts
+    regexp: "{{ waudit_nginx_host }}"
+    state: absent
+    backup: yes
+    
+- name: 删除wauditer用户
+  user: 
+    name: "wauditer" 
+    state: absent 
+    remove: yes
+
+- name: 删除/home/wauditer/depends目录
+  file: 
+    path: "{{item.path}}"
+    state: absent
+  with_items:
+    - {path: "/home/wauditer/depends"}

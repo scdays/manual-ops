@@ -1,0 +1,10 @@
+- hosts: 
+  - guacamole_client
+  vars:
+    - haproxy_type: guacamole_client #ztg_server和gucamole_client服务都需要部署haproxy，但是配置文件模板不同。
+  roles:
+  - prepare/variables
+  - prepare/base
+  - jdk
+  - guacamole/client
+  # - haproxy # 新版单点登录逻辑不需要部署haproxy 旧版本需要放开此注释

@@ -1,0 +1,3 @@
+# guacamole_client安装目录
+guacamole_client_path: /opt
+guacamole_client_auth_version: 1.1.15

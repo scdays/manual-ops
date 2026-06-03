@@ -1,0 +1,10 @@
+# 后台使用数据库名
+postgresql_dbname: 4a_db  
+#后端安装包存放路径
+backend_local: /opt/backend_local 
+#后端安装包远程存放路径
+backend_remote: /opt/backend
+# 后端ENV配置(Group)
+backend_env: PRODUCT
+# 后端PRODUCT配置（NAMESPACE）
+backend_product: A4

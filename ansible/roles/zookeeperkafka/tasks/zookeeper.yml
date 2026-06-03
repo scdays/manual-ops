@@ -1,0 +1,46 @@
+- name: 下载并解压 zookeeper 安装包
+  unarchive:
+    src: "http://yum.custom.local:12480/zookeeper-{{ zookeeper_version }}.tar.gz"
+    dest: "{{ zookeeper_dir }}"
+    remote_src: yes
+  register: zookeeper_unarchive
+
+- name: 将 {{ zookeeper_dir }}/zookeeper-{{ zookeeper_version }} 移动至 {{ zookeeper_dir }}/zookeeper
+  shell: "mv {{ zookeeper_dir }}/zookeeper-{{ zookeeper_version }} {{ zookeeper_dir }}/zookeeper"
+  when: zookeeper_unarchive is changed
+
+- name: 创建数据目录
+  file: 
+    path: "{{ zookeeper_data_dir }}/zookeeper/data/"
+    state: directory
+
+- name: 创建日志目录
+  file: 
+    path: "{{ zookeeper_data_dir }}/zookeeper/logs/"
+    state: directory
+
+- name: 初始化配置文件
+  template:
+    src: zoo.cfg.j2
+    dest: "{{ zookeeper_dir }}/zookeeper/conf/zoo.cfg"
+
+- name: 初始化 myid 文件
+  shell: "echo '{{ current_host_myid }}' > {{ zookeeper_data_dir }}/zookeeper/data/myid"
+
+- name: 启动 zookeeper 服务
+  shell: 
+  args:
+    cmd: "./zkServer.sh start {{ zookeeper_dir }}/zookeeper/conf/zoo.cfg"
+    chdir: "{{ zookeeper_dir }}/zookeeper/bin"
+
+- name: 校验 zookeeper 进程是否存在
+  shell: ps -ef | grep zookeeper | grep -v grep |wc -l
+  register: check_value
+  failed_when: check_value.stdout|int == 0
+  
+- name: 校验 zookeeper 服务地址{{ current_host_ip }}端口{{ zookeeper_port }}状态
+  wait_for:
+    host: "{{ current_host_ip }}"
+    port: "{{ zookeeper_port }}"
+    state: started
+    delay: 10

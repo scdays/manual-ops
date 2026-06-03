@@ -1,0 +1,26 @@
+- name: 停止 Redis 服务
+  service:
+    name: redis
+    state: stopped
+    enabled: no
+  ignore_errors: yes
+
+- name: 删除 Redis 配置
+  file: 
+    name: /etc/redis.conf
+    state: absent
+
+- name: 卸载 Redis
+  yum:
+    name: "redis5"
+    state: absent
+
+- name: 删除 Redis 用户
+  user:
+    name: redis
+    state: absent
+
+- name: 删除 Redis 用户组
+  group:
+    name: redis
+    state: absent

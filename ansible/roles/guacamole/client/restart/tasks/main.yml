@@ -1,0 +1,17 @@
+- name: 杀死 tomcat 进程
+  shell: ps -ef | grep tomcat | grep -v grep | awk '{print $2}' | xargs kill -9
+  ignore_errors: True
+
+- name: 启动 guacamole-client 㐏
+  shell:
+    cmd: nohup ./startup.sh &
+    chdir: "{{ guacamole_client_path }}/guacamol/client/apache-tomcat-8.5.45/bin"
+
+- name: 检测 gucamole-client 服务端口8080/8443状态
+  wait_for:
+    host: "{{ current_host_ip }}"
+    port: "{{ item.port }}" 
+    timeout: 10 # 超时设置
+  with_items:
+    - {port: "8080"}
+    - {port: "8443"}

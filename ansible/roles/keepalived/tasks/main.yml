@@ -1,0 +1,5 @@
+- name: 安装 keepalived 软件包
+  yum: 
+    name: 
+    - keepalived
+    state: present

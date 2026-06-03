@@ -1,0 +1,8 @@
+elasticsearch_version: "6.7.2"
+elasticsearch_dir: /opt #es默认安装路径，非必要无需更改
+esuser_password: es#USER258 #es服务用户默认密码
+elasticsearch_http_port: 9200
+elasticsearch_port: 9300
+elasticsearch_datastore_path: "/opt/elasticsearch-6.7.2"  #配置多个磁盘路径时用","间隔
+elasticsearch_jvm_Xms: 1g   #出厂应根据需要进行优化，一般为16g
+elasticsearch_jvm_Xmx: 1g   #出厂应根据需要进行优化，一般为16g

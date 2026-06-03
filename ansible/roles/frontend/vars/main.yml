@@ -1,0 +1,13 @@
+APP_MANAGE_URL : >-
+  {%- if frontend_loadbalance_ip == '' -%}
+  {{ current_host_ip }}:{{ frontend_manage_port }}
+  {%- else -%}
+  {{ frontend_loadbalance_ip }}:{{frontend_loadbalance_manage_port}}
+  {%- endif-%}
+
+APP_LOGIN_URL : >-
+  {%- if frontend_loadbalance_ip == '' -%}
+  {{ current_host_ip }}:{{ frontend_portal_port }}
+  {%- else -%}
+  {{ frontend_loadbalance_ip }}:{{frontend_loadbalance_portal_port}}
+  {%- endif-%}
